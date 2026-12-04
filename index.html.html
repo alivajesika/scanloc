@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ScanLoc Ringkas">
+<meta name="theme-color" content="#1E2A36">
+<title>ScanLoc Ringkas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap">
+<script>
+/* GANTI link di bawah dengan link Web App Google Apps Script Anda (berakhiran /exec). */
+const API_URL = "https://script.google.com/macros/s/AKfycbxnjaOQ1a9Fl4e7oZP7AjmfKA8PLAdgZA4btpBwP0un8W8qlKoVy6raqrAxauq44ELm/exec";   // ISI dengan link /exec dari Apps Script spreadsheet "ScanLoc Ringkas (uji coba)". Kosong = diminta saat web dibuka.
+</script>
+<style>
+:root{
+  --bg:#F2F4F7; --surface:#FFFFFF; --ink:#1B1F24; --muted:#5E6873; --line:#D3D9E0;
+  --accent:#EC0087; --accent-ink:#FFFFFF; --accent-bg:#FDE6F2; --head:#1340C1;
+  --blue:#1340C1; --blue-bg:#EAF0FB; --orange:#C2571A;
+  --ok:#22663B; --ok-bg:#D3ECDA; --wait-bg:#FFF1C2; --bad:#B42318; --bad-bg:#FAD6CF;
+  --find:#9A4512; --find-bg:#F9D3B6; --ink-bg:#D6E4F5; --ink-t:#1D4E89; --noloc:#8D96A0; --empty:#FFFFFF;
+  --pick:#6D28D9; --pick-bg:#E6DAFA; --pick-t:#4C1D95; --pick-ink:#FFFFFF;
+  --ov:#0E7490; --ov-bg:#CFF0F7;
+  --hold:#E8590C; --hold-bg:#FFB366; --hold-t:#5A2A00;
+  --ui:"Barlow",system-ui,-apple-system,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#12171C; --surface:#1B232B; --ink:#E8EDF2; --muted:#9BA6B1; --line:#2D3842; --head:#0F2F8F;
+  --accent:#FF3DA8; --accent-ink:#FFFFFF; --accent-bg:#4A1233; --blue:#6E92FF; --blue-bg:#16264D; --orange:#E07A3C;
+  --ok:#8FD3A4; --ok-bg:#1E3B29; --wait-bg:#4A3D0D; --bad:#F2A497; --bad-bg:#4A1F1A;
+  --find:#F6B48A; --find-bg:#4D2A14; --ink-bg:#1B3350; --ink-t:#A9C8F0; --noloc:#3A444E; --empty:#222C35;
+  --pick:#9D6BFF; --pick-bg:#34234F; --pick-t:#D8C2FF; --pick-ink:#12081F;
+  --ov:#22D3EE; --ov-bg:#0E3A44;
+  --hold:#FF922B; --hold-bg:#7A3E00; --hold-t:#FFD8A8; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:12px;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+header.top{position:sticky;top:0;z-index:5;background:var(--head);color:#F4F6F8;padding-top:env(safe-area-inset-top,0px)}
+header.top .in{max-width:760px;margin:0 auto;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.02em}
+header h1 span{color:#FFC2E3}
+.stats{display:flex;gap:12px;font-size:13px;font-variant-numeric:tabular-nums}
+.stats b{font-family:var(--mono);font-size:15px;margin-right:3px}
+.conn{font-size:12px;color:#C9D5F5;width:100%}
+h2{font-size:20px;margin:6px 0 4px}
+.hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:62px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:700 19px var(--ui);cursor:pointer}
+.big.out{background:var(--orange);color:#fff}.big.dark{background:var(--blue);color:#fff}
+.big svg{width:26px;height:26px}
+button{font-family:var(--ui)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,select,textarea{font:500 16px var(--ui);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;min-width:0}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:10px 14px;font-weight:600;font-size:15px;cursor:pointer}
+.btn.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.acc{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.btn.warn{background:var(--orange);color:#fff;border-color:var(--orange)}
+.btn.red{background:#B42318;color:#fff;border-color:#B42318}
+.btn.blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.hold{background:var(--hold);color:#fff;border-color:var(--hold)}
+.btn.pick{background:var(--pick);color:var(--pick-ink);border-color:var(--pick)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.msg{margin:12px 0;padding:12px 14px;border-radius:10px;font-weight:600}
+.msg.ok{background:var(--ok-bg);color:var(--ok)} .msg.bad{background:var(--bad-bg);color:var(--bad)}
+.msg.wait{background:var(--wait-bg);color:var(--ink)} .msg.find{background:var(--find-bg);color:var(--find)}
+.sec{margin-top:22px}
+.sec h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.meta{font-size:15px;color:var(--muted)} .meta b{color:var(--ink);font-weight:700}
+.mono{font-family:var(--mono);font-weight:700;color:var(--ink)}
+.num{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.small{font-size:12px;color:var(--muted)}
+.loc{display:inline-flex;align-items:center;font-family:var(--mono);font-weight:700;font-size:21px;letter-spacing:.03em;background:var(--blue-bg);color:var(--blue);padding:4px 10px;border-radius:6px;border:2px solid var(--blue)}
+.loc.sm{font-size:14px;padding:2px 8px;border-width:1.5px}
+.loc.done{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.loc.find{background:var(--find-bg);color:var(--find);border-color:var(--find)}
+.loc.pick{background:var(--pick-bg);color:var(--pick-t);border-color:var(--pick)}
+.loc.ov{background:var(--ov-bg);color:var(--ov);border-color:var(--ov)}
+.qc{display:inline-block;font:700 11px var(--ui);letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:999px}
+.qc.Release{background:var(--ok-bg);color:var(--ok)} .qc.Inkubasi{background:var(--ink-bg);color:var(--ink-t)} .qc.Reject{background:var(--bad-bg);color:var(--bad)} .qc.Campur{background:var(--wait-bg);color:var(--ink)}
+.qc.OnHold{background:var(--hold-bg);color:var(--hold-t)}
+.ovb{display:inline-block;font:700 10px var(--ui);letter-spacing:.05em;text-transform:uppercase;padding:2px 6px;border-radius:999px;background:var(--ov-bg);color:var(--ov);border:1px solid var(--ov);margin-left:6px;vertical-align:1px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts .btn{flex:1 1 auto}
+.empty{color:var(--muted);font-size:14px;padding:10px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid label,.f label{font-size:12px;color:var(--muted);display:grid;gap:4px}
+.grid .full{grid-column:1/-1}
+.form3{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.form3 label:first-child{grid-column:1/-1}
+.form3 input{width:100%;box-sizing:border-box}
+.form3 label{display:grid;gap:4px;font-size:13px}
+/* ---------- CETAK DAFTAR KELUAR (A4) ---------- */
+.rep{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;padding:1mm;box-sizing:border-box}
+.rep h1{font-size:16pt;margin:0 0 2mm}
+.rep .sub{font-size:10.5pt;margin:0 0 5mm}
+.rep table{width:calc(100% - .5mm);border-collapse:collapse;font-size:11pt}
+.rep th,.rep td{border:0.3mm solid #000;padding:1.6mm 2.5mm;text-align:left}
+.rep th{background:#E6E6E6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rep td.n,.rep th.n{text-align:right;white-space:nowrap}
+.rep thead{display:table-header-group}
+.rep tr{break-inside:avoid}
+.rep tfoot td{font-weight:700}
+.rep h2{font-size:12pt;margin:6mm 0 2mm}
+.rep tr.grp td{background:#EAF0FB;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rep tr.sub td{font-style:italic;color:#333}
+.rep tr.psub td{font-weight:700}
+.rep table.info{margin-bottom:2mm}
+.rep table.info td{width:33.3%;vertical-align:top}
+.rep table.info span{display:block;font-size:8.5pt;color:#555}
+.rep table.info b{font-size:12pt}
+.rep table.sig{margin-top:10mm;table-layout:fixed}
+.rep table.sig td{text-align:center;font-weight:600}
+.rep table.sig tr:nth-child(2) td{height:22mm}
+.rep table.sig tr:nth-child(3) td{text-align:left;font-weight:400;font-size:9pt}
+.shipbox{background:var(--blue-bg);border:1px solid var(--blue);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.shipbox .form3{margin-top:8px}
+.form2{display:grid;grid-template-columns:3fr 2fr auto;gap:8px;align-items:end;margin-top:12px}
+.form2 label{font-size:12px;color:var(--muted);display:grid;gap:4px}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:16px 0 0}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 14px}
+.seg button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:600;font-size:14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.info{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--muted)}
+.info b{color:var(--ink)}
+.info ul{margin:6px 0 0;padding-left:18px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.t th{font-size:12px;color:var(--muted);font-weight:600}
+.tw{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);vertical-align:-2px;margin-right:5px}
+.mapbox{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
+.rn{font:700 12px var(--ui);letter-spacing:.06em;color:var(--ink);margin:0 0 6px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.rn em.tag{font:700 10px var(--ui);letter-spacing:.04em;padding:2px 8px;border-radius:999px;color:#fff;background:var(--zc)}
+.rk{--zc:var(--line);width:max-content;border:2px solid var(--zc);border-radius:10px;padding:8px 10px 8px 6px;margin:0 0 10px;background:var(--surface)}
+.rk.zSlow{--zc:var(--blue)}.rk.zFast{--zc:#E8A317}.rk.zPreloading{--zc:#22863A}.rk.zReject{--zc:var(--bad)}.rk.zInkubasi{--zc:#6E59A5}
+.rk.zFast .rn em.tag{color:#3A2600}
+.rkpair{display:flex;flex-wrap:wrap;gap:0 10px;align-items:flex-start}
+.rrow{display:flex;gap:2px;margin-bottom:2px}
+.rrow .lv{width:22px;flex:none;font:600 11px var(--mono);color:var(--muted);display:flex;align-items:center}
+.cell{width:30px;height:24px;flex:none;border-radius:3px;border:1px solid var(--line);background:var(--empty);font:600 9px var(--mono);display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;padding:0}
+.cell.sR{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
+.cell.sI{background:var(--ink-bg);border-color:transparent;color:var(--ink-t)}
+.cell.sC{background:var(--wait-bg);border-color:transparent;color:var(--ink)}
+.cell.sX{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.cell.sH{background:var(--hold-bg);border-color:var(--hold);color:var(--hold-t)}
+.cell.r{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.cell.f{background:var(--orange);color:#fff;border-color:transparent}
+.cell.pk{background:var(--pick);color:var(--pick-ink);border-color:var(--pick-t);border-width:2px;font-weight:700}
+.cell.x{background:var(--noloc);border-color:transparent;cursor:default}
+.cell.ov{border-color:var(--ov);box-shadow:inset 0 0 0 2px var(--ov)}
+/* ---------- LORONG (peta) ---------- */
+.arow{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.alane{width:100%;min-height:36px;border-radius:6px;border:1.5px dashed var(--muted);background:var(--empty);color:var(--ink);font:600 12px var(--mono);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;cursor:pointer;text-align:left}
+.alane b{font-weight:700;white-space:nowrap}
+.alane .sm2{font:500 11px var(--ui);opacity:.9;text-align:right}
+.alane.fill{border-style:solid;border-color:var(--blue);background:var(--blue-bg);color:var(--blue)}
+.alane.f{border-style:solid;background:var(--orange);color:#fff;border-color:var(--orange)}
+.alane.pk{border-style:solid;background:var(--pick);color:var(--pick-ink);border-color:var(--pick-t)}
+.alane.ov{box-shadow:inset 0 0 0 2px var(--ov)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-width:46px;height:38px;border-radius:8px;border:2px solid transparent;font:700 14px var(--mono);cursor:pointer;padding:0 8px}
+.chip.cR{background:var(--ok-bg);color:var(--ok)} .chip.cI{background:var(--ink-bg);color:var(--ink-t)} .chip.cX{background:var(--bad-bg);color:var(--bad)} .chip.cH{background:var(--hold-bg);color:var(--hold-t)}
+.chip.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--accent)}
+.chip.on::after{content:" ✓"}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.tabs button{border:0;background:none;padding:10px 2px 12px;font:600 13px var(--ui);color:var(--muted);cursor:pointer;display:grid;justify-items:center;gap:3px}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button[aria-selected="true"]{color:var(--ink);box-shadow:inset 0 3px 0 var(--accent)}
+nav.tabs button[aria-selected="true"] svg{color:var(--accent)}
+.busy{position:fixed;inset:0;z-index:30;background:rgba(10,14,18,.45);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600}
+.scanner{position:fixed;inset:0;z-index:20;background:#0B0F13;color:#fff;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.scanner .sh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.scanner .sh b{font-size:18px}.scanner .sh span{font-size:13px;color:#AFC0CF}
+#reader{width:100%;max-width:560px;margin:0 auto;border-radius:12px;overflow:hidden;background:#000}
+#reader video{width:100%!important;height:auto!important;display:block}
+.flash{max-width:560px;width:100%;margin:12px auto 0;border-radius:12px;padding:14px;font-weight:700;font-size:18px;text-align:center;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1F2A35;color:#C9D6E2}
+.flash.ok{background:#1F7A3E;color:#fff}.flash.bad{background:#B42318;color:#fff}
+.flash small{display:block;font-weight:500;font-size:14px;opacity:.95}
+.scanlist{max-width:560px;width:100%;margin:10px auto 0;flex:1;overflow:auto;font-size:14px}
+.scanlist div{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid #26323D}
+.scanlist .g{color:#8FD3A4}.scanlist .r{color:#F2A497}
+.scanner .acts{max-width:560px;width:100%;margin:10px auto 0}
+.scanner .btn{background:#26323D;color:#fff;border-color:#33414E}
+.scanner .btn.ok{background:var(--accent);color:#fff;border-color:var(--accent)}
+.setup{background:var(--wait-bg);border-radius:12px;padding:14px;margin-bottom:14px;display:grid;gap:8px}
+/* ---------- LABEL CETAK: A4, 4 label per lembar ---------- */
+#printArea{display:none}
+.page{width:210mm;height:297mm;display:grid;grid-template-columns:105mm 105mm;grid-template-rows:148.5mm 148.5mm;page-break-after:always;break-after:page;background:#fff;overflow:hidden}
+.page:last-child{page-break-after:auto;break-after:auto}
+.lbf{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;align-items:end}
+.lbf label{font-size:12px;color:var(--muted);display:grid;gap:4px}
+.lbf select,.lbf input{width:100%;box-sizing:border-box}
+.lbl-lv{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;align-items:center}
+.lbl-lv label{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px}
+.lbl-lv input{width:20px;height:20px}
+.lbgrid{display:flex;flex-wrap:wrap;gap:6px;max-height:340px;overflow:auto;padding:2px}
+.lbgrid label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:600 12px var(--mono);background:var(--surface);cursor:pointer}
+.lbgrid label.on{border-color:var(--blue);background:var(--blue-bg);color:var(--blue)}
+.lbgrid input{width:16px;height:16px}
+/* label lokasi cetak: ukuran 20 x 10 cm, 2 label per A4 */
+:root{--lbW:200mm;--lbH:100mm}
+.lbpage{width:210mm;height:297mm;box-sizing:border-box;padding:20mm 5mm;display:grid;grid-template-columns:var(--lbW);grid-template-rows:repeat(2,var(--lbH));row-gap:15mm;justify-content:center;page-break-after:always;break-after:page;background:#fff}
+.loclbl{box-sizing:border-box;width:var(--lbW);height:var(--lbH);display:grid;grid-template-columns:1fr var(--lbH);border:0.6mm solid #000;background:#fff;color:#000;outline:0.15mm dashed #bbb;outline-offset:2mm}
+.loclbl .c{display:flex;align-items:center;justify-content:center;font:700 34pt Arial,Helvetica,sans-serif;letter-spacing:.01em;padding:0 4mm;white-space:nowrap}
+.loclbl .q{border-left:0.6mm solid #000;display:flex;align-items:center;justify-content:center;padding:6mm}
+.loclbl .q svg{width:100%;height:100%}
+.lanelbl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5mm;text-align:center;font-family:Arial,Helvetica,sans-serif;color:#000}
+.lanelbl .t1{font-size:14pt;font-weight:700;letter-spacing:.1em}
+.lanelbl .code{font-size:30pt;font-weight:800;letter-spacing:.02em}
+.lanelbl .qrw{width:62mm;height:62mm}.lanelbl .qrw svg{width:100%;height:100%}
+.lanelbl .t2{font-size:10pt}
+.sheet{width:105mm;height:148.5mm;background:#fff;color:#000;padding:7mm 6mm;box-sizing:border-box;overflow:hidden;outline:0.2mm dashed #aaa;outline-offset:-3mm}
+.lab{width:100%;height:100%;border-collapse:collapse;table-layout:fixed;font-family:Arial,Helvetica,sans-serif;color:#000}
+.lab td{border:0.35mm solid #000;padding:0 1.8mm;vertical-align:middle;text-align:left}
+.lab .g{background:#1C6A3F;color:#fff;font-weight:700;text-align:center;font-size:4.3mm;line-height:1.15;padding:1mm}
+.lab .g.i{font-style:italic;font-size:3.8mm}
+.lab .k{font-size:3.1mm;border-bottom:none;padding-top:1mm}
+.lab .v{font-size:4.6mm;font-weight:700;border-top:none;padding-bottom:1mm;white-space:nowrap;overflow:hidden}
+.lab .v.sm{font-size:3.5mm;white-space:normal;line-height:1.1}
+.lab .qr{text-align:center;padding:1mm}
+.lab .qr svg{width:100%;height:auto;display:block;margin:0 auto}
+.lab .qr span{display:block;font-size:2mm;margin-top:.8mm;word-break:break-all}
+@media print{
+  html,body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important}
+}
+</style>
+<style id="pageCss">@page{size:A4 portrait;margin:0}</style>
+<style>
+.page{width:210mm;height:297mm;display:grid;grid-template-columns:90mm 90mm;grid-template-rows:140mm 140mm;justify-content:center;align-content:center;page-break-after:always;break-after:page;background:#fff;overflow:hidden}
+.sheet{width:90mm;height:140mm;padding:4mm;box-sizing:border-box;overflow:hidden;outline:0.2mm dashed #aaa;outline-offset:-2mm}
+.lab td{padding:0 2mm}
+.lab .g{font-size:4.6mm;font-style:normal;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.lab .k{font-size:3mm;padding:0;margin-bottom:1.5mm}
+.lab .v{font-size:5.2mm;padding:0}
+.lab .qr{padding:1.5mm}
+.lab .qr span{font-size:2.4mm}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <h1>ScanLoc <span>Ringkas</span></h1>
+  <div class="stats"><span><b id="stTerisi">0</b>terisi</span><span><b id="stKosong">0</b>kosong</span><span><b id="stTunggu">0</b>menunggu</span></div>
+  <div class="conn" id="conn">Menghubungkan ke Google Sheets…</div>
+</div></header>
+
+<main class="wrap">
+  <div class="setup" id="setup" hidden>
+    <b>Link server belum diisi</b>
+    <span class="small">Tempel link Web App Google Apps Script (berakhiran /exec). Link disimpan di perangkat ini.</span>
+    <input id="setupUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <button class="btn pri" id="setupSave">Simpan link</button>
+  </div>
+
+  <!-- SIMPAN (1 scan palet + 1 scan lokasi = 1 transaksi) -->
+  <section id="tab-masuk">
+    <h2>Simpan / Pindah palet</h2>
+    <p class="hint"><b>1)</b> Scan QR palet &nbsp; <b>2)</b> Scan label lokasi (rak atau lorong). Langsung tersimpan. Palet baru otomatis diterima, palet yang sudah di rak otomatis dipindah.</p>
+    <button class="big" id="btnPut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Mulai scan</button>
+    <div id="putMsg"></div>
+    <div class="sec"><h3><span>Transaksi terakhir</span><span id="cntPut">0</span></h3><div id="putLog"><div class="empty">Belum ada transaksi.</div></div></div>
+    <div class="sec" id="secMis" hidden><h3><span>Perlu dipindahkan (status QC berubah)</span><span id="cntMis">0</span></h3><div id="listMis"></div></div>
+  </section>
+  <!-- MASUK -->
+  <div hidden id="legacyIn">
+    <h2>Barang masuk</h2>
+    <p class="hint">Scan QR label semua palet dulu (kamera tetap menyala), lalu klik <b>Konfirmasi</b>. Kalau QR tidak bisa dibaca, isi No Batch dan No Material secara manual. Setelah dikonfirmasi, rekomendasi tempat peletakan muncul.</p>
+    <button class="big" id="btnScanIn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Scan QR palet masuk</button>
+    <div class="or">atau isi manual</div>
+    <div class="form2">
+      <label>No Batch<input id="iBatch" placeholder="BOLF382056" autocomplete="off" autocapitalize="characters"></label>
+      <label>No Material (opsional)<input id="iMat" placeholder="01-14 atau 07" autocomplete="off"></label>
+      <button class="btn pri" id="iFind">Cari</button>
+    </div>
+    <div id="inFindResult"></div>
+    <div id="msgIn"></div>
+    <div class="sec"><h3><span>Antrean masuk (borongan)</span><span id="cntInQ">0</span></h3>
+      <div id="listInQ"></div>
+      <div class="acts" style="margin-top:10px"><button class="btn ok" id="btnConfirmIn" disabled>Konfirmasi</button><button class="btn ghost" id="btnClearIn" disabled>Kosongkan</button></div>
+    </div>
+    <div id="inResult"></div>
+    <div class="sec"><h3><span>Menunggu diletakkan</span><span id="cntWait">0</span></h3>
+      <div class="acts" style="margin:0 0 10px"><button class="btn pick" id="btnLane">Letakkan di lorong (scan lorong, lalu scan palet)</button></div>
+      <div id="listWait"></div></div>
+    <div class="sec"><h3><span>Baru disimpan</span></h3><div id="listStored"></div></div>
+  </div>
+
+  <!-- KELUAR -->
+  <section id="tab-keluar" hidden>
+    <h2>Barang keluar</h2>
+    <p class="hint">Pilih <b>jenis keluar</b>, lalu scan QR palet. <b>1 scan = 1 palet keluar</b>, langsung tercatat.</p>
+    <div class="small"><b>Jenis keluar</b></div>
+    <div class="seg" id="segJenis"><button data-j="Shipment" aria-pressed="true">Shipment</button><button data-j="Reject" aria-pressed="false">Reject</button><button data-j="Repro" aria-pressed="false">Repro</button></div>
+    <div class="shipbox" id="rjBox" hidden>
+      <div class="small" id="rjTxt"></div>
+      <label>No dokumen (opsional)<input id="sDok" placeholder="mis. no BA / no form" autocomplete="off" autocapitalize="characters"></label>
+    </div>
+    <div class="shipbox" id="shipBox">
+      <div class="small"><b>Data shipment</b> (sesuai allocation sheet). Semua palet yang dikonfirmasi keluar dicatat ke shipment ini.</div>
+      <div class="form3">
+        <label>Shipment No<input id="sNo" placeholder="Cont 1" autocomplete="off"></label>
+        <label>Lot No<input id="sLot" placeholder="L-YK34708UM1" autocomplete="off" autocapitalize="characters"></label>
+        <label>PO No<input id="sPO" placeholder="YK-BOF-006" autocomplete="off" autocapitalize="characters"></label>
+      </div>
+    </div>
+    <button class="big out" id="btnOut2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Mulai scan keluar</button>
+    <div id="outMsg2"></div>
+    <div class="sec"><h3><span>Keluar sesi ini</span><span id="cntOut2">0</span></h3><div id="outLog"><div class="empty">Belum ada palet keluar di sesi ini.</div></div></div>
+    <div hidden id="legacyOut">
+    <button class="big out" id="btnScanOut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Scan QR palet keluar</button>
+    <div class="or">atau isi manual</div>
+    <div class="form2">
+      <label>No Batch<input id="oBatch" placeholder="BOLF382056" autocomplete="off" autocapitalize="characters"></label>
+      <label>No Material (opsional)<input id="oMat" placeholder="01-14 atau 07" autocomplete="off"></label>
+      <button class="btn pri" id="oFind">Cari</button>
+    </div>
+    <div id="outResult"></div>
+    <div class="sec"><h3><span>Daftar keluar (Picking)</span><span id="cntOutQ">0</span></h3>
+      <div id="listOutQ"></div>
+      <div class="acts" style="margin-top:10px"><button class="btn pick" id="btnMapOut" disabled>Lihat di peta</button><button class="btn pri" id="btnConfirmOut" disabled>Konfirmasi keluar</button><button class="btn ghost" id="btnClearOut" disabled>Kosongkan</button></div>
+    </div>
+    </div>
+    <div class="sec"><h3><span>Riwayat keluar</span></h3><div id="listOut"></div></div>
+    <div class="sec"><h3><span>Cetak daftar muat (cocokkan dengan allocation sheet)</span><span id="kCount"></span></h3>
+      <div class="seg" id="kMode"><button data-km="ship" aria-pressed="true">Per shipment</button><button data-km="time" aria-pressed="false">Per tanggal &amp; jam</button></div>
+      <div id="kShipBox">
+        <div class="form2" style="grid-template-columns:1fr auto;margin-top:0"><label>Shipment<select id="kShip"><option value="">Memuat…</option></select></label><button class="btn ghost" id="kShipReload">Muat ulang</button></div>
+        <p class="small" style="margin:6px 0 0">Isi cetakan: Shipment No, Lot No, PO No, ringkasan per produk, rincian per batch (Nomor Material, Quantity), total, dan kolom tanda tangan.</p>
+      </div>
+      <div id="kTimeBox" hidden>
+        <p class="small" style="margin:0 0 8px">Pilih tanggal dan jam muat. Semua palet yang dikonfirmasi keluar di rentang itu akan tampil: Batch, Nomor Material, Quantity.</p>
+        <div class="form3">
+          <label>Tanggal<input type="date" id="kTgl"></label>
+          <label>Dari jam<input type="time" id="kDari" value="00:00"></label>
+          <label>Sampai jam<input type="time" id="kSampai" value="23:59"></label>
+        </div>
+      </div>
+      <div class="acts" style="margin:10px 0"><button class="btn pri" id="kShow">Tampilkan</button><button class="btn" id="kPrint" disabled>Cetak</button></div>
+      <div id="kResult"></div>
+    </div>
+  </section>
+
+  <!-- CARI -->
+  <section id="tab-cari" hidden>
+    <h2>Cari / cek palet & rak</h2>
+    <p class="hint">Hanya untuk melihat (data tidak berubah). Scan <b>QR palet</b> → muncul info lengkap palet. Scan <b>label rak/lorong</b> → muncul palet yang ada di dalamnya. Untuk memindah palet, pakai menu <b>Simpan</b>.</p>
+    <button class="big dark" id="btnScanFind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Scan palet atau rak</button>
+    <div class="or">atau ketik kode rak / lorong</div>
+    <div class="form2">
+      <label>Kode rak<input id="cRak" placeholder="FG18-06-10-C · FG18-06 · FG17-L02" autocomplete="off" autocapitalize="characters"></label>
+      <button class="btn" id="cRakGo">Lihat isi</button>
+    </div>
+    <div id="infoBox"></div>
+    <div class="or">atau cari batch manual</div>
+    <div class="form2">
+      <label>No Batch<input id="cBatch" placeholder="BOLF382041" autocomplete="off" autocapitalize="characters"></label>
+      <label>No Material (opsional)<input id="cMat" placeholder="01-14 atau 07" autocomplete="off"></label>
+      <button class="btn ghost" id="cClear">Hapus</button>
+    </div>
+    <div id="cariMsg"></div>
+    <div id="cariList"></div>
+    <div class="sec" hidden><h3><span>Antrean pindah (borongan)</span><span id="cntMvQ">0</span></h3>
+      <p class="small" style="margin:0 0 8px">Tambahkan palet dari hasil cari, lalu isi rak tujuan: <b>scan berurutan</b> (palet pertama di antrean dapat rak yang pertama di-scan, dst.) atau <b>ketik kode rak</b> manual. Lorong boleh dipakai banyak palet. Lalu Konfirmasi.</p>
+      <div id="listMvQ"></div>
+      <div class="acts" style="margin-top:10px"><button class="btn pick" id="btnScanMvTo" disabled>Scan rak tujuan berurutan</button><button class="btn ok" id="btnConfirmMv" disabled>Konfirmasi pindah</button><button class="btn ghost" id="btnClearMv" disabled>Kosongkan</button></div>
+    </div>
+  </section>
+
+  <!-- PETA -->
+  <section id="tab-peta" hidden>
+    <h2>Peta rak</h2>
+    <div class="seg" id="segGud"></div>
+    <div class="legend"><span><i style="background:var(--blue);border-color:var(--blue)"></i>Letakkan di sini</span><span><i style="background:var(--pick);border-color:var(--pick-t)"></i>Picking (akan keluar)</span><span><i style="background:var(--ok-bg)"></i>Release</span><span><i style="background:var(--ink-bg)"></i>Inkubasi</span><span><i style="background:var(--wait-bg)"></i>Campur</span><span><i style="background:var(--bad-bg);border-color:var(--bad)"></i>Reject</span><span><i style="background:var(--hold-bg);border-color:var(--hold)"></i>On Hold</span><span><i style="background:var(--orange)"></i>Hasil cari</span><span><i style="box-shadow:inset 0 0 0 2px var(--ov);border-color:var(--ov)"></i>Overstock (beda gudang asal, kecuali rak Inkubasi/Reject)</span><span><i style="border:1.5px dashed var(--muted)"></i>Lorong (1 kode, banyak palet)</span><span><i></i>Kosong</span></div>
+    <div id="cellInfo" class="msg wait" hidden></div>
+    <div class="mapbox" id="map"></div>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="tab-admin" hidden>
+    <div class="seg" id="segAdm">
+      <button data-adm="prod" aria-pressed="true">Produksi</button>
+      <button data-adm="qc" aria-pressed="false">QC</button>
+      <button data-adm="set" aria-pressed="false">Pengaturan</button>
+    </div>
+
+    <!-- Produksi -->
+    <div id="adm-prod">
+      <h2>Buat label palet</h2>
+      <p class="hint">Diisi admin produksi. Item, satuan, jumlah, dan tanggal kadaluarsa terisi otomatis dari master.</p>
+      <div class="grid">
+        <label class="full">Item Code<select id="pItem"></select></label>
+        <div class="info full" id="pInfo"></div>
+        <label>Nomor Batch<input id="pBatch" autocomplete="off" autocapitalize="characters" placeholder="BOLF382056"></label>
+        <label>Tanggal Produksi<input id="pProd" type="date"></label>
+        <label>Tanggal Kadaluarsa<input id="pExp" type="date"></label>
+        <label>Jumlah palet dibuat<input id="pCount" type="number" min="1" max="40" value="1" inputmode="numeric"></label>
+        <label>Nomor Palet mulai<input id="pPal" inputmode="numeric" placeholder="01"></label>
+        <label>Nomor Material mulai<input id="pMatStart" inputmode="numeric" placeholder="1"></label>
+        <label>Isi per palet<input id="pPer" type="number" min="1" inputmode="numeric"></label>
+        <label>Nomor Lot<input id="pLot" autocomplete="off" placeholder="-"></label>
+        <label>Kode Mesin<input id="pMesin" autocomplete="off" placeholder="-"></label>
+        <label>Waktu Pengisian<input id="pKemas" autocomplete="off" placeholder="12:20 WIB - 13:30 WIB"></label>
+        <label>Diinput Oleh<input id="slr_pOleh" autocomplete="off" placeholder="Nama admin"></label>
+        <label class="full">Keterangan<input id="pKet" autocomplete="off" placeholder="-"></label>
+      </div>
+      <div class="sec"><h3><span>Akan disimpan</span><span id="pCountTxt"></span></h3>
+        <p class="small" style="margin:0 0 8px">Nomor Palet dan Nomor Material bisa diubah per baris. Nomor loncat ditulis dengan koma, misalnya <b class="mono">01-11, 13</b>.</p>
+        <div id="pPreview"></div><div id="pCheck"></div></div>
+      <div id="msgProd"></div>
+      <button class="big" id="btnSave">Simpan label</button>
+
+      <div class="sec"><h3><span>Cetak label (A4, 4 label per lembar)</span><span id="prCount"></span></h3>
+        <div class="form2" style="grid-template-columns:1fr auto;margin-top:0"><input id="hFilter" placeholder="Filter No Batch" autocomplete="off" autocapitalize="characters">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap"><input type="checkbox" id="hShowAll" style="width:18px;height:18px"> Tampilkan yang sudah dicetak</label></div>
+        <div class="acts" style="margin:10px 0"><button class="btn sm" id="hAll">Pilih semua</button><button class="btn sm ghost" id="hNone">Batal pilih</button><button class="btn sm pri" id="hPrint">Cetak terpilih</button><button class="btn sm red" id="hVoid">Batalkan terpilih</button></div>
+        <div class="tw"><table class="t"><thead><tr><th></th><th>Batch</th><th>Palet</th><th>No Material</th><th>Cetak</th><th></th></tr></thead><tbody id="hBody"></tbody></table></div>
+        <p class="small">Setelan print: kertas A4, Margins None, Scale 100%, centang Background graphics.</p>
+      </div>
+    </div>
+
+    <!-- QC -->
+    <div id="adm-qc" hidden>
+      <h2>Status QC</h2>
+      <p class="hint">Isi No Batch (manual). <b>Centang palet</b> untuk memilih semua isinya, atau <b>ketuk nomor material</b> tertentu kalau hanya sebagian yang statusnya berbeda. Lalu tekan Release, Reject, Inkubasi, atau On Hold.</p>
+      <div class="info" style="margin-bottom:10px">Kalau sebagian isi palet di-<b>Reject</b>, item itu otomatis <b>dipisah jadi palet baru</b> (nomor palet berakhiran R) yang harus diletakkan di rak reject. Cetak ulang label kedua palet.</div>
+      <div class="form2" style="grid-template-columns:1fr auto"><label>No Batch<input id="qBatch" autocomplete="off" autocapitalize="characters" placeholder="BOLF382043"></label><button class="btn ghost" id="qClear">Hapus</button></div>
+      <div id="qcMsg"></div>
+      <div class="acts" style="margin:10px 0"><button class="btn sm" id="qAll">Pilih semua</button><button class="btn sm ghost" id="qNone">Batal pilih</button></div>
+      <div id="qcList"></div>
+      <div class="small" id="qSum" style="margin-top:6px"></div>
+      <div class="acts" style="margin-top:12px"><button class="btn ok" data-qc="Release">Release</button><button class="btn red" data-qc="Reject">Reject</button><button class="btn blue" data-qc="Inkubasi">Inkubasi</button><button class="btn hold" data-qc="On Hold">On Hold</button></div>
+    </div>
+
+    <!-- Pengaturan -->
+    <div id="adm-set" hidden>
+      <h2>Pengaturan</h2>
+      <div class="info" id="apiInfo"></div>
+      <div class="acts" style="margin-top:10px"><button class="btn" id="btnChangeApi">Ganti link server</button><button class="btn" id="btnReloadMaster">Muat ulang master data</button></div>
+      <div class="sec"><h3><span>Aturan pemindahan rak</span></h3>
+        <div class="info"><ul>
+          <li><b>Rak Reject</b>: hanya palet berstatus Reject. Palet Reject tidak boleh diletakkan di rak lain.</li>
+          <li><b>Keluar dari rak Reject</b>: hanya setelah status QC diubah (Release / Inkubasi / On Hold) lewat Admin &gt; QC. Setelah itu muncul di daftar "Perlu dipindahkan".</li>
+          <li><b>Area pre-loading SD18</b>: Rak 11, Rak 12, dan <b>Rak 01 kolom 01–18</b>. Rak 01 kolom 19–23 tetap area Fast.</li>
+          <li><b>Rak Preloading</b>: hanya palet Release (semua isi Release). Palet Inkubasi / On Hold / Campur tidak boleh.</li>
+          <li><b>Rekomendasi lokasi</b> dimulai dari rak terdekat loading gate: SD17 dari Rak 01, SD18 dari Rak 08 (lalu 07, 06, … 01). Di tiap rak: kolom 01 dan level A dulu.</li>
+          <li><b>Palet Inkubasi</b> disimpan di area sesuai kategori produk: Slow (SD17) atau Fast (SD18).</li>
+          <li><b>Palet On Hold</b>: belum boleh keluar (harus diubah ke Release dulu). Boleh disimpan di rak Simpan atau lorong, dan tampil <b>orange</b> di peta.</li>
+          <li><b>Preloading ke rak Simpan</b>: boleh (dikembalikan). Kalau status QC palet di preloading berubah bukan Release, wajib dikembalikan ke rak Simpan.</li>
+          <li><b>Reject ke Preloading</b>: tidak bisa langsung. Ubah QC ke Release dulu.</li>
+          <li><b>Rak Inkubasi</b> (khusus SD18): untuk palet yang belum Release. Palet Reject tetap harus di rak reject.</li>
+          <li><b>Lorong</b> (FG17-L01 s/d FG18-L08): 1 lorong = 1 kode, boleh berisi banyak palet dan banyak produk tanpa batas. Boleh untuk status Release / Inkubasi / On Hold / Campur, <b>tidak untuk Reject</b>. Di menu Simpan: scan palet, lalu scan label lorong. Label lorong dicetak di bagian <b>Cetak label lokasi</b> (pilih Lorong).</li>
+          <li><b>Gedung</b>: bebas. Palet produk SD17 yang disimpan di SD18 (atau sebaliknya) diberi tanda <b>Overstock</b> biru-hijau. <b>Pengecualian</b>: palet di rak <b>Inkubasi</b> atau <b>Reject</b> tidak dihitung overstock.</li>
+        </ul></div>
+      </div>
+      <div class="sec"><h3><span>Cetak label lokasi (rak &amp; lorong)</span><span id="lbCount"></span></h3>
+        <p class="small" style="margin:0 0 8px">Pilih gedung, jenis, lalu saring rak / level / kolom. Centang label yang mau dicetak (atau Pilih semua). Ukuran label 20 × 10 cm, 2 label per halaman A4, dengan garis potong tipis.</p>
+        <div class="seg" id="lbGud" style="margin:0 0 8px"><button data-v="SD17" aria-pressed="false">SD17</button><button data-v="SD18" aria-pressed="true">SD18</button></div>
+        <div class="seg" id="lbJenis" style="margin:0 0 8px"><button data-v="rak" aria-pressed="true">Rak</button><button data-v="lorong" aria-pressed="false">Lorong</button></div>
+        <div class="lbf" id="lbRakBox">
+          <label>Rak<select id="lbRak"></select></label>
+          <label>Kolom dari<input id="lbK1" type="number" min="1" inputmode="numeric" placeholder="1"></label>
+          <label>Kolom sampai<input id="lbK2" type="number" min="1" inputmode="numeric" placeholder="semua"></label>
+          <div class="lbl-lv" id="lbLv"></div>
+        </div>
+        <div class="acts" style="margin:10px 0 6px"><button class="btn sm" id="lbAll">Pilih semua</button><button class="btn sm" id="lbNone">Kosongkan</button><button class="btn pri" id="lbPrint" disabled>Cetak</button></div>
+        <div id="lbMsg" class="small"></div>
+        <div class="lbgrid" id="lbList"></div>
+      </div>
+      <div class="sec"><h3><span>Data contoh</span></h3>
+        <p class="small">Palet bertanda contoh di Google Sheet hanya untuk demo. Hapus kalau mau mulai dari gudang kosong.</p>
+        <button class="btn warn" id="btnReset">Hapus data contoh</button> <span id="resetMsg" class="small"></span>
+      </div>
+      <div class="sec"><h3><span>Master data</span></h3>
+        <p class="small">Produk, lokasi, fungsi rak (Simpan/Inkubasi/Reject/Preloading) dan kepala dokumen label diubah langsung di Google Sheet: sheet Master Produk, Master Lokasi, Master Rak, Pengaturan. Lorong ditambahkan di Master Lokasi (Rak = L01, Kolom dan Level = "-"). Lalu tekan "Muat ulang master data".</p>
+        <div class="info" id="masterInfo"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Menu"><div class="in" role="tablist">
+  <button role="tab" data-tab="masuk" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Simpan</button>
+  <button role="tab" data-tab="keluar" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21V9M7 14l5-5 5 5M4 4h16"/></svg>Keluar</button>
+  <button role="tab" data-tab="cari" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Cari</button>
+  <button role="tab" data-tab="peta" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="4"/><rect x="3" y="10" width="18" height="4"/><rect x="3" y="16" width="18" height="4"/></svg>Peta</button>
+  <button role="tab" data-tab="admin" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Admin</button>
+</div></nav>
+
+<div class="scanner" id="scanner" hidden>
+  <div class="sh"><b id="scTitle">Scan</b><span id="scSub"></span></div>
+  <div id="reader"></div>
+  <div class="flash" id="flash">Arahkan kamera ke kode</div>
+  <div class="scanlist" id="scanList"></div>
+  <div class="acts"><button class="btn" id="scPhoto">Ambil foto</button><button class="btn ok" id="scDone">Selesai</button><button class="btn ok" id="scConfirm" hidden>Konfirmasi</button></div>
+</div>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<div id="fileReader" hidden></div>
+<div class="busy" id="busy" hidden>Memproses…</div>
+<div id="printArea"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+(function(){
+"use strict";
+const $=(id)=>document.getElementById(id);
+const esc=(s)=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pad=(n)=>String(n).padStart(2,"0");
+const palNum=(p)=>parseInt(p.palet,10)||0;
+const LVORD="ABCDEFG";
+const M={produk:[],lokasi:[],rak:[],set:{}};
+const L=new Map();
+const LINK=new Map();
+const isLane=(c)=>{const x=L.get(c);return !!(x&&x.lane);};   // lorong: 1 kode, banyak palet
+let GEDS=[];
+function resolveLoc(txt){
+  const t=String(txt||"").trim();
+  const m=t.match(/\/d\/([A-Za-z0-9_-]{10,})/)||t.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+  if(m)return LINK.get(m[1])||"";
+  const u=t.toUpperCase();if(L.has(u))return u;
+  const a=u.match(/^FG\s*[-_\/. ]?\s*(\d{2})\s*[-_\/. ]?\s*L\s*[-_\/. ]?\s*(\d{1,2})$/);
+  if(a){const c=`FG${a[1]}-L${String(a[2]).padStart(2,"0")}`;if(L.has(c))return c;}
+  const k=u.match(/^FG\s*[-_\/. ]?\s*(\d{2})\s*[-_\/. ]?\s*(\d{1,2})\s*[-_\/. ]?\s*(\d{1,2})\s*[-_\/. ]?\s*([A-G])$/);
+  if(k){const c=`FG${k[1]}-${String(k[2]).padStart(2,"0")}-${String(k[3]).padStart(2,"0")}-${k[4]}`;if(L.has(c))return c;}
+  return "";
+}
+function locErr(txt){return /drive\.google|\/d\//.test(String(txt))?"Label rak ini (link Drive) belum terdaftar di Master Lokasi kolom H (Link PDF Lokasi).":"Bukan kode rak yang dikenal: "+String(txt).slice(0,60);}
+let ORDER={};
+/* ---------- AREA RAK (sesuai Layout Warehouse terbaru) ----------
+   Rak yang dibagi per kolom. Rak lain mengikuti fungsi di sheet Master Rak.
+   Kategori: rak Simpan di SD17 = SLOW (produk cair), di SD18 = FAST (produk padat). */
+const ZONES={"SD18|01":[{k1:1,k2:18,fungsi:"Preloading"},{k1:19,k2:99,fungsi:"Simpan"}]};
+const zoneOf=(ged,rak,kol)=>(ZONES[ged+"|"+rak]||[]).find(z=>+kol>=z.k1&&+kol<=z.k2);
+/* Urutan rak dari LOADING GATE terdekat (dipakai untuk rekomendasi lokasi).
+   SD17: gate di kiri atas -> Rak 01 dulu. SD18: gate di bawah dekat Rak 08 -> Rak 08 dulu.
+   Di dalam rak: kolom 01 (sisi gate) dulu, level A dulu. */
+const GATE={SD17:["01","02","03","04","05","06","07","08","09"],SD18:["08","07","06","05","04","03","02","01","09","10","12","11"]};
+const gateRank=(ged,rak)=>{const i=(GATE[ged]||[]).indexOf(rak);return i<0?99:i;};
+const katOf=(ged)=>ged==="SD17"?"Slow":"Fast";
+const S={pal:new Map(),out:[],batal:[],cari:new Set(),gud:"SD18"};
+const lsGet=(k)=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+
+/* ---------- aturan rak (sama dengan server) ---------- */
+function locRule(qc,to,from){
+  if(to==="Reject"&&qc!=="Reject")return "Rak reject hanya untuk palet Reject";
+  if(qc==="Reject"&&to!=="Reject")return from==="Reject"?"Palet masih Reject. Ubah status QC dulu (Admin > QC) sebelum dipindah dari rak reject":"Palet REJECT harus di rak reject";
+  if(to==="Preloading"&&qc!=="Release")return `Rak preloading hanya untuk palet Release (status: ${qc})`;
+  return "";
+}
+
+/* ---------- antrean borongan ---------- */
+const Q={inn:[],out:[],mv:[]};
+let MVT={};                         // id palet -> rak tujuan (antrean pindah)
+let LASTIN=[];
+let OUTRES=null,INRES=null;
+function loadQ(){[["inn","slr_sd18qIn"],["out","slr_sd18qOut"],["mv","slr_sd18qMv"]].forEach(([k,key])=>{try{const a=JSON.parse(lsGet(key)||"[]");if(Array.isArray(a))Q[k]=a.filter(x=>typeof x==="string");}catch(e){}});
+  try{const t=JSON.parse(lsGet("slr_sd18tMv")||"{}");if(t&&typeof t==="object")MVT=t;}catch(e){}}
+function saveQ(){lsSet("slr_sd18qIn",JSON.stringify(Q.inn));lsSet("slr_sd18qOut",JSON.stringify(Q.out));lsSet("slr_sd18qMv",JSON.stringify(Q.mv));lsSet("slr_sd18tMv",JSON.stringify(MVT));}
+function pruneQ(){
+  Q.inn=Q.inn.filter(id=>{const p=S.pal.get(id);return p&&p.status==="label";});
+  Q.out=Q.out.filter(id=>{const p=S.pal.get(id);return p&&p.status==="simpan";});
+  Q.mv=Q.mv.filter(id=>{const p=S.pal.get(id);return p&&p.status==="simpan";});
+  Object.keys(MVT).forEach(k=>{if(!Q.mv.includes(k))delete MVT[k];});
+  saveQ();
+}
+loadQ();
+
+/* =================== server =================== */
+function apiUrl(){ if(/^https:\/\/script\.google(usercontent)?\.com\//.test(API_URL))return API_URL; return lsGet("slr_sd18api")||""; }
+async function apiGet(action){const r=await fetch(apiUrl()+"?action="+action+"&t="+Date.now(),{redirect:"follow"});if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}
+async function apiPost(body){const r=await fetch(apiUrl(),{method:"POST",body:JSON.stringify(body),redirect:"follow"});if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}
+let queue=Promise.resolve();
+function send(body){const p=queue.then(()=>apiPost(body));queue=p.catch(()=>{});return p;}
+const ts=(v)=>{if(!v)return 0;const t=Date.parse(String(v).replace(" ","T"));return isNaN(t)?0:t;};
+function fromRow(o){return {id:o.ID,item:o.Item,nama:o.NamaProduk,batch:o.Batch,palet:o.NoPalet,mat:o.NoMaterial,matA:+o.MatAwal,matZ:+o.MatAkhir,
+  jumlah:o.Jumlah,satuan:o.Satuan,gudang:o.Gudang,prod:o.TglProduksi,exp:o.TglKadaluarsa,lot:o.NoLot,mesin:o.KodeMesin,kemas:o.WaktuKemas,
+  ket:o.Keterangan,oleh:o.DiinputOleh,qr:o.QR,status:o.Status,qc:o.StatusQC||"Inkubasi",qcItem:o.QCItem||"",lokasi:o.Lokasi,alasan:o.AlasanBatal,
+  tLabel:ts(o.WaktuLabel),tMasuk:ts(o.WaktuMasuk),tSimpan:ts(o.WaktuSimpan),tKeluar:ts(o.WaktuKeluar),
+  nums:matNums(o.NoMaterial)||[],cetak:+o.JmlCetak||0,tCetak:ts(o.WaktuCetak),
+  wKeluar:o.WaktuKeluar||"",ship:{shipment:o.ShipmentNo||"",lot:o.LotNo||"",po:o.PONo||""},jenisK:o.JenisKeluar||"",dokK:o.DokKeluar||""};}
+function applyData(d){if(!d)return;const m=new Map();(d.rows||[]).forEach(o=>{const p=fromRow(o);m.set(p.id,p);});
+  S.pal=m;S.out=(d.out||[]).map(fromRow);S.batal=(d.batal||[]).map(fromRow);pruneQ();render();
+  $("conn").textContent="Tersambung · data di Google Sheets · diperbarui "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"});}
+function applyMaster(m){
+  M.produk=m.produk||[];M.lokasi=m.lokasi||[];M.rak=m.rak||[];M.set=m.set||{};
+  L.clear();LINK.clear();const rk=new Map();M.rak.forEach(r=>rk.set(r.gedung+"|"+r.rak,r));
+  M.lokasi.forEach(([code,ged,rak,kol,lv,link])=>{
+    if(link)LINK.set(link,code);
+    if(/^FG\d{2}-L\d{2}$/.test(code)){L.set(code,{code,ged,rak,kol:"",lv:"",li:-1,fungsi:"Lorong",urutan:0,lane:true});return;}
+    const r0=rk.get(ged+"|"+rak)||{fungsi:"Simpan",urutan:99},fl=String(r0.fungsi||"").trim().toLowerCase(),
+      r={fungsi:fl==="reject"?"Reject":fl==="preloading"?"Preloading":fl==="inkubasi"?"Inkubasi":"Simpan",urutan:r0.urutan};
+    const z=zoneOf(ged,rak,kol);if(z)r.fungsi=z.fungsi;
+    L.set(code,{code,ged,rak,kol,lv,li:LVORD.indexOf(lv),fungsi:r.fungsi,urutan:r.urutan});});
+  ORDER={};
+  [...L.values()].filter(x=>!x.lane).sort((a,b)=>gateRank(a.ged,a.rak)-gateRank(b.ged,b.rak)||a.urutan-b.urutan||+a.rak-+b.rak||a.li-b.li||+a.kol-+b.kol)
+    .forEach(x=>{const k=x.ged+"|"+x.fungsi;(ORDER[k]=ORDER[k]||[]).push(x.code);});
+  const geds=[...new Set(M.lokasi.map(x=>x[1]))].sort();GEDS=geds;
+  if(!geds.includes(S.gud))S.gud=geds[geds.length-1]||"SD18";
+  $("segGud").innerHTML=geds.map(g=>`<button data-gud="${g}" aria-pressed="${g===S.gud}">${g}</button>`).join("");
+  $("pItem").innerHTML=M.produk.map(p=>`<option value="${esc(p.item)}">${esc(p.item)} — ${esc(p.nama)}</option>`).join("");
+  const last=lsGet("slr_lastItem");if(last&&M.produk.some(p=>p.item===last))$("pItem").value=last;
+  const nLane=[...L.values()].filter(x=>x.lane).length;
+  $("masterInfo").innerHTML=`<b>${M.produk.length}</b> produk · <b>${M.lokasi.length-nLane}</b> lokasi rak + <b>${nLane}</b> lorong (<b>${LINK.size}</b> sudah punya link QR label) · gudang ${geds.join(", ")} · rak reject: ${M.rak.filter(r=>r.fungsi==="Reject").map(r=>r.gedung+"-"+r.rak).join(", ")||"-"}`;
+  onItemChange(true);render();
+  try{lbSetup();}catch(e){}
+}
+async function loadMaster(){try{applyMaster(await apiGet("master"));}catch(e){$("conn").textContent="Master data gagal dimuat. Cek link server lalu muat ulang.";}}
+async function refresh(){
+  if(!apiUrl()){$("setup").hidden=false;$("conn").textContent="Link server belum diisi.";return;}
+  try{applyData(await apiGet("data"));}catch(e){$("conn").textContent="Tidak tersambung ke server. Cek internet atau link server.";}
+}
+async function act(body,el,quiet){
+  if(!quiet)$("busy").hidden=false;
+  try{const r=await send(body);if(r&&r.data)applyData(r.data);
+    if(!r||!r.ok){if(el)msg(el,"bad",esc(r&&r.msg||"Gagal."));return {ok:false,msg:r&&r.msg||"Gagal."};}
+    return r;}
+  catch(e){const m="Gagal tersambung ke server. Cek internet lalu coba lagi.";if(el)msg(el,"bad",m);return {ok:false,msg:m};}
+  finally{if(!quiet)$("busy").hidden=true;}
+}
+function failTxt(f){return (f||[]).map(x=>{const p=S.pal.get(x.id);return esc((p?p.batch+" no "+p.mat:x.id)+": "+x.msg);}).join("<br>");}
+
+const SINGLE={receiveBatch:"receive",placeBatch:"place",outBatch:"out",moveBatch:"move"};
+async function batchAct(body,el){
+  const r=await act(body,null);
+  if(r.ok||!/tidak dikenal/i.test(r.msg||"")){if(!r.ok&&el)msg(el,"bad",esc(r.msg));return r;}
+  const items=body.items||body.ids.map(id=>({id})),done=[],failed=[];
+  $("busy").hidden=false;
+  for(let i=0;i<items.length;i++){
+    $("busy").textContent=`Memproses ${i+1} dari ${items.length}…`;
+    const it=items[i],q={action:SINGLE[body.action],id:it.id};if(it.lokasi)q.lokasi=it.lokasi;if(body.ship)q.ship=body.ship;
+    const x=await act(q,null,true);
+    if(x.ok)done.push(it.id);else failed.push({id:it.id,msg:x.msg});
+  }
+  $("busy").hidden=true;$("busy").textContent="Memproses…";
+  if(!done.length&&el)msg(el,"bad",esc((failed[0]&&failed[0].msg)||"Gagal."));
+  return {ok:done.length>0,msg:"",done,failed,legacy:true};
+}
+const legacyNote=(r)=>r&&r.legacy?`<br><span class="small">Server masih versi lama (belum Deploy versi baru), jadi diproses satu per satu.</span>`:"";
+
+/* =================== QR =================== */
+const ddmmyyyy=(iso)=>{if(!iso)return"";const [y,m,d]=String(iso).split("-");return `${d}/${m}/${y}`;};
+function toISO(s){let m=String(s).match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?s:"";}
+const matText=(a,z)=>a===z?pad(a):`${pad(a)}-${pad(z)}`;
+function matNums(txt){
+  const out=[];let bad=false;
+  String(txt||"").split(",").forEach(part=>{const t=part.replace(/\s/g,"").replace(/[–—]/g,"-");if(!t)return;
+    let m=t.match(/^(\d{1,5})-(\d{1,5})$/);if(m&&+m[1]<=+m[2]){for(let i=+m[1];i<=+m[2];i++)out.push(i);return;}
+    m=t.match(/^(\d{1,5})$/);if(m){out.push(+m[1]);return;}bad=true;});
+  return bad||!out.length?null:[...new Set(out)].sort((a,b)=>a-b);
+}
+const normMat=(txt)=>String(txt||"").split(",").map(x=>x.replace(/\s/g,"").replace(/[–—]/g,"-")).filter(Boolean).join(", ");
+function compress(nums){const r=[];for(let i=0;i<nums.length;){let j=i;while(j+1<nums.length&&nums[j+1]===nums[j]+1)j++;r.push(matText(nums[i],nums[j]));i=j+1;}return r.join(", ");}
+const makeId=(batch,palet)=>`${String(batch).trim().toUpperCase()}_P${pad(String(palet).trim())}`;
+function buildQR(p){return ["PLT",p.item,p.batch,p.palet,p.mat,p.jumlah,p.satuan,ddmmyyyy(p.prod),ddmmyyyy(p.exp)].join("|");}
+function parseQR(raw){
+  const t=String(raw||"").trim();
+  if(!t)return {err:"QR kosong"};
+  if(resolveLoc(t))return {err:"Ini label RAK ("+resolveLoc(t)+"), bukan QR palet"};
+  if(/drive\.google|\/d\//.test(t))return {err:"Ini label RAK (link Drive), bukan QR palet"};
+  const f=t.split("|").map(x=>x.trim());
+  if(f[0]==="PLT"){
+    if(!f[2]||!f[3]||!matNums(f[4]))return {err:"QR label tidak lengkap"};
+    return {id:makeId(f[2],f[3]),item:f[1],batch:f[2].toUpperCase(),palet:pad(f[3]),mat:normMat(f[4])};
+  }
+  const toks=t.split(/[|;\t\r\n]+/).map(x=>x.trim()).filter(Boolean);
+  let batch="",mat="";
+  for(const k of toks){
+    if(toISO(k))continue;
+    if(!mat&&/\d/.test(k)&&/^[\d\s,\-–]+$/.test(k)&&/[-,]/.test(k)&&matNums(k)){mat=normMat(k);continue;}
+    if(!batch&&/[A-Za-z]/.test(k)&&/\d/.test(k)&&/^[A-Za-z0-9._\/-]{4,30}$/.test(k)){batch=k.toUpperCase();continue;}
+  }
+  if(!batch)return {err:"Format QR tidak dikenali (No Batch tidak ada)"};
+  if(!mat)return {err:"Format QR tidak dikenali (No Material tidak ada)"};
+  const c=findPal(batch,mat,null,true);
+  return {id:c.length===1?c[0].id:null,batch,mat};
+}
+function findPal(batch,matStr,statuses,exact){
+  const b=String(batch||"").trim().toUpperCase(),q=String(matStr||"").trim(),qn=q?matNums(q):null,qt=normMat(q);
+  if(q&&!qn)return [];
+  return [...S.pal.values()].filter(p=>(!statuses||statuses.includes(p.status))&&String(p.batch).toUpperCase()===b&&
+    (!q||p.mat===qt||(!exact&&qn.every(n=>p.nums.includes(n)))))
+    .sort((a,c)=>(a.prod||"").localeCompare(c.prod||"")||palNum(a)-palNum(c));
+}
+
+/* =================== turunan & rekomendasi =================== */
+let D={occ:new Map(),lane:new Map(),pickLane:new Map(),wait:[],stored:[],rek:new Map(),rekLoc:new Map(),pick:new Map(),free:0,mis:[],misRec:new Map()};
+/** Lokasi kosong pertama untuk palet: gedung asal dulu, kalau penuh pindah ke gedung lain (overstock; kecuali rak Reject/Inkubasi). Lorong tidak pernah direkomendasikan otomatis. */
+function freeLoc(p,used){
+  const key=p.qc==="Reject"?"Reject":"Simpan",home=p.gudang||"SD18";
+  const gs=[home,...GEDS.filter(g=>g!==home)];
+  for(const g of gs){const list=ORDER[g+"|"+key]||[];for(const c of list)if(!used.has(c))return c;}
+  return null;
+}
+function derive(){
+  const occ=new Map(),lane=new Map(),wait=[],stored=[];
+  for(const p of S.pal.values()){
+    if(p.status==="simpan"&&p.lokasi){
+      stored.push(p);
+      if(isLane(p.lokasi)){const a=lane.get(p.lokasi)||[];a.push(p);lane.set(p.lokasi,a);}
+      else occ.set(p.lokasi,p.id);
+    }else if(p.status==="tunggu")wait.push(p);}
+  const ord=(id)=>{const i=LASTIN.indexOf(id);return i<0?1e9:i;};
+  wait.sort((a,b)=>a.tMasuk-b.tMasuk||ord(a.id)-ord(b.id)||a.id.localeCompare(b.id));
+  const used=new Set(occ.keys()),rek=new Map(),rekLoc=new Map();
+  wait.forEach((p,i)=>{const loc=freeLoc(p,used);if(loc){used.add(loc);rekLoc.set(loc,{n:i+1,p});}rek.set(p.id,loc);});
+  const mis=stored.filter(p=>{const x=L.get(p.lokasi);return x&&locRule(p.qc,x.fungsi,x.fungsi);});
+  const misRec=new Map();mis.forEach(p=>{const loc=freeLoc(p,used);if(loc){used.add(loc);misRec.set(p.id,loc);}});
+  const pick=new Map(),pickLane=new Map();
+  Q.out.forEach((id,i)=>{const p=S.pal.get(id);if(p&&p.status==="simpan"&&p.lokasi){
+    if(isLane(p.lokasi)){const a=pickLane.get(p.lokasi)||[];a.push(i+1);pickLane.set(p.lokasi,a);}
+    else pick.set(p.lokasi,i+1);}});
+  let free=0;Object.keys(ORDER).forEach(k=>{if(k.endsWith("|Simpan"))free+=ORDER[k].filter(c=>!occ.has(c)).length;});
+  return {occ,lane,pickLane,wait,stored,rek,rekLoc,pick,free,mis,misRec};
+}
+const fmtDate=(iso)=>iso?ddmmyyyy(iso):"-";
+const fmtTime=(t)=>{if(!t)return"";const d=new Date(t);return d.toLocaleDateString("id-ID",{day:"2-digit",month:"short"})+" "+d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});};
+function msg(el,cls,text){$(el).innerHTML=text?`<div class="msg ${cls}">${text}</div>`:"";}
+const qcB=(q)=>`<span class="qc ${esc(q).replace(/\s/g,"")}">${esc(q)}</span>`;
+const qcP=(p)=>qcB(p.qc)+(p.qc==="Campur"&&p.qcItem?`<div class="small">${esc(p.qcItem)}</div>`:"");
+/** Overstock = gedung lokasi beda dengan gudang asal produk, KECUALI di rak Inkubasi / Reject (rak khusus SD18). */
+const NO_OV=["Reject","Inkubasi"];
+const isOv=(p,x)=>!!(x&&p&&p.gudang&&x.ged!==p.gudang&&!NO_OV.includes(x.fungsi));
+const ovB=(p)=>{if(p.status!=="simpan"||!p.lokasi)return"";const x=L.get(p.lokasi);return isOv(p,x)?`<span class="ovb">Overstock ${esc(x.ged)}</span>`:"";};
+const palTxt=(p)=>`<b>${esc(p.batch)}</b> · palet <span class="mono">${esc(p.palet)}</span> · no <span class="mono">${esc(p.mat)}</span>${ovB(p)}`;
+const where=(p)=>p.status==="label"?"Belum diterima gudang":p.status==="tunggu"?"Menunggu diletakkan":(p.lokasi||"-");
+
+function render(){
+  D=derive();
+  $("stTerisi").textContent=D.occ.size+[...D.lane.values()].reduce((s,a)=>s+a.length,0);$("stKosong").textContent=D.free;$("stTunggu").textContent=D.wait.length;
+  $("cntWait").textContent=D.wait.length;
+  $("listWait").innerHTML=D.wait.length?D.wait.map((p,i)=>{const loc=D.rek.get(p.id),x=loc&&L.get(loc),ov=isOv(p,x);
+    return `<div class="card" data-id="${esc(p.id)}">
+      <div class="row"><span class="num">#${i+1} · ${esc(p.gudang)}</span><span>${qcP(p)}</span></div>
+      <div class="meta">${palTxt(p)}<br><span class="small">${esc(p.nama)}</span></div>
+      <div class="row"><span class="small">Letakkan di</span>${loc?`<span><span class="loc ${ov?"ov":""}">${loc}</span>${ov?`<span class="ovb">Overstock ${esc(x.ged)}</span>`:""}</span>`:`<span class="msg bad" style="margin:0">Rak penuh</span>`}</div>
+      <div data-confirm></div>
+      <div class="acts"><button class="btn acc" data-act="rak" ${loc?"":"disabled"}>Scan label rak</button>
+        <button class="btn" data-act="place" ${loc?"":"disabled"}>Sudah diletakkan</button>
+        <button class="btn ghost" data-act="cancel">Batal terima</button></div></div>`;}).join("")
+    :`<div class="empty">Tidak ada palet yang menunggu diletakkan.</div>`;
+  $("secMis").hidden=!D.mis.length;$("cntMis").textContent=D.mis.length;
+  $("listMis").innerHTML=D.mis.map(p=>{const x=L.get(p.lokasi),why=locRule(p.qc,x.fungsi,x.fungsi),rec=D.misRec.get(p.id);
+    return `<div class="card" data-mid="${esc(p.id)}">
+      <div class="row"><span class="num">Sekarang di ${esc(p.lokasi)} (rak ${esc(x.fungsi)})</span><span>${qcP(p)}</span></div>
+      <div class="meta">${palTxt(p)}</div>
+      <div class="msg bad" style="margin:0">${esc(why)}</div>
+      <div class="row"><span class="small">Pindah ke</span>${rec?`<span class="loc">${rec}</span>`:`<span class="msg bad" style="margin:0">Rak penuh</span>`}</div>
+      <div class="small">Pindahkan: di menu Simpan, scan palet ini lalu scan lokasi baru.</div></div>`;}).join("");
+  const recent=[...D.stored].sort((a,b)=>b.tSimpan-a.tSimpan).slice(0,5);
+  $("listStored").innerHTML=recent.length?recent.map(p=>`<div class="card"><div class="row"><span class="meta">${palTxt(p)}</span><span class="loc sm done">${esc(p.lokasi)}</span></div></div>`).join(""):`<div class="empty">Belum ada.</div>`;
+  $("listOut").innerHTML=S.out.length?S.out.map(p=>`<div class="card" data-oid="${esc(p.id)}"><div class="row"><span class="meta">${palTxt(p)}<br><span class="small">${fmtTime(p.tKeluar)} · ${p.jenisK==="Reject"||p.jenisK==="Repro"?`<b>Keluar ${esc(p.jenisK)}</b>${p.dokK?" · "+esc(p.dokK):""}`:p.ship.shipment?`<b>${esc(p.ship.shipment)}</b> · PO ${esc(p.ship.po||"-")}`:"tanpa shipment"}</span></span><span class="loc sm">${esc(p.lokasi||"-")}</span></div>
+    ${p.jenisK==="Reject"||p.jenisK==="Repro"?"":`<div class="acts" style="margin-top:6px"><button class="btn sm ghost" data-reship>Pindah ke shipment yang sedang diisi</button></div>`}</div>`).join(""):`<div class="empty">Belum ada palet keluar.</div>`;
+  renderQ();renderInResult();if(OUTRES)renderOutRes();renderInRes();
+  renderCari();renderMv();renderMap();renderHistory();renderQC();renderPreview();
+}
+
+/* =================== ANTREAN BORONGAN (render) =================== */
+function renderQ(){
+  const ni=Q.inn.length,no=Q.out.length;
+  $("cntInQ").textContent=ni;
+  $("btnConfirmIn").disabled=!ni;$("btnConfirmIn").textContent=ni?`Konfirmasi ${ni} palet · tampilkan rekomendasi`:"Konfirmasi";
+  $("btnClearIn").disabled=!ni;
+  $("listInQ").innerHTML=ni?`<div class="tw"><table class="t"><thead><tr><th>#</th><th>Palet</th><th>QC</th><th></th></tr></thead><tbody>${Q.inn.map((id,i)=>{const p=S.pal.get(id);
+    return `<tr><td class="num">${i+1}</td><td>${p?palTxt(p):esc(id)}</td><td>${p?qcP(p):""}</td><td><button class="btn sm ghost" data-rmin="${esc(id)}">Hapus</button></td></tr>`;}).join("")}</tbody></table></div>`
+    :`<div class="empty">Belum ada palet di antrean. Scan QR atau isi manual.</div>`;
+  $("cntOutQ").textContent=no;
+  $("btnConfirmOut").disabled=!no;$("btnConfirmOut").textContent=no?`Konfirmasi keluar ${no} palet`+(shipNow().shipment?` → ${shipNow().shipment}`:""):"Konfirmasi keluar";
+  $("btnMapOut").disabled=!no;$("btnClearOut").disabled=!no;
+  $("listOutQ").innerHTML=no?Q.out.map((id,i)=>{const p=S.pal.get(id);
+    return `<div class="card"><div class="row"><span class="num">Picking #${i+1}</span>${p?qcP(p):""}</div>
+      <div class="meta">${p?palTxt(p):esc(id)}${p?`<br><span class="small">${esc(p.nama)} · produksi ${fmtDate(p.prod)}</span>`:""}</div>
+      <div class="row"><span class="small">Ambil dari</span><span class="loc pick">${esc(p?p.lokasi:"-")}</span></div>
+      <div class="acts"><button class="btn sm ghost" data-rmout="${esc(id)}">Hapus dari daftar</button></div></div>`;}).join("")
+    :`<div class="empty">Daftar kosong. Scan atau cari palet yang akan diambil.</div>`;
+}
+function renderInResult(){
+  const items=LASTIN.map(id=>S.pal.get(id)).filter(p=>p&&(p.status==="tunggu"||p.status==="simpan"));
+  if(!items.length){$("inResult").innerHTML="";return;}
+  const nw=items.filter(p=>p.status==="tunggu").length;
+  $("inResult").innerHTML=`<div class="sec"><h3><span>Rekomendasi peletakan</span><span>${items.length-nw} dari ${items.length} sudah diletakkan</span></h3>
+    <p class="small" style="margin:0 0 8px">Letakkan palet di lokasi biru, lalu <b>ceklis</b> satu per satu. Di peta, kotak biru = letakkan di sini.</p>
+    <div class="tw"><table class="t"><thead><tr><th>#</th><th>Palet</th><th>QC</th><th>Letakkan di</th><th>Sudah</th></tr></thead><tbody>${items.map((p,i)=>{const done=p.status==="simpan",loc=done?p.lokasi:D.rek.get(p.id);
+      return `<tr><td class="num">${i+1}</td><td>${palTxt(p)}</td><td>${qcP(p)}</td><td>${loc?`<span class="loc sm ${done?"done":""}">${esc(loc)}</span>`:`<span class="qc Reject">Rak penuh</span>`}</td>
+        <td><input type="checkbox" data-placeck="${esc(p.id)}" ${done?"checked disabled":""} ${!done&&!loc?"disabled":""} style="width:26px;height:26px"></td></tr>`;}).join("")}</tbody></table></div>
+    <div class="acts" style="margin-top:10px"><button class="btn pri" id="btnMapRek">Lihat di peta</button>${nw?`<button class="btn ok" id="btnPlaceAll">Ceklis semua (${nw} palet)</button>`:""}</div></div>`;
+}
+function goMap(g){
+  if(g)S.gud=g;
+  document.querySelectorAll("#segGud button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.gud===S.gud));
+  $("cellInfo").hidden=true;showTab("peta");renderMap();
+}
+$("listInQ").addEventListener("click",e=>{const b=e.target.closest("[data-rmin]");if(!b)return;Q.inn=Q.inn.filter(x=>x!==b.dataset.rmin);saveQ();renderQ();});
+$("btnClearIn").addEventListener("click",()=>{Q.inn=[];saveQ();renderQ();});
+$("btnConfirmIn").addEventListener("click",confirmIn);
+$("inResult").addEventListener("click",async e=>{
+  if(e.target.closest("#btnMapRek")){const first=LASTIN.map(id=>D.rek.get(id)).find(Boolean);goMap(first&&L.get(first)?L.get(first).ged:null);return;}
+  if(e.target.closest("#btnPlaceAll")){
+    const items=LASTIN.filter(id=>{const p=S.pal.get(id);return p&&p.status==="tunggu";}).map(id=>({id,lokasi:D.rek.get(id)})).filter(x=>x.lokasi);
+    if(!items.length){msg("msgIn","bad","Tidak ada palet dengan rekomendasi rak.");return;}
+    const r=await batchAct({action:"placeBatch",items},"msgIn");if(!r.ok)return;
+    const nf=(r.failed||[]).length;
+    msg("msgIn",nf?"wait":"ok",`${r.done.length} palet tersimpan di rak sesuai rekomendasi.`+(nf?`<br>Gagal ${nf}:<br>${failTxt(r.failed)}`:"")+legacyNote(r));
+  }
+});
+$("inResult").addEventListener("change",async e=>{
+  const c=e.target.closest("[data-placeck]");if(!c)return;const id=c.dataset.placeck,loc=D.rek.get(id);
+  if(!c.checked||!loc){c.checked=false;return;}
+  c.disabled=true;await place(id,loc);renderInResult();
+});
+$("listOutQ").addEventListener("click",e=>{const b=e.target.closest("[data-rmout]");if(!b)return;Q.out=Q.out.filter(x=>x!==b.dataset.rmout);saveQ();render();});
+$("btnClearOut").addEventListener("click",()=>{Q.out=[];saveQ();render();});
+$("btnMapOut").addEventListener("click",()=>{const p=S.pal.get(Q.out[0]);const x=p&&L.get(p.lokasi);goMap(x?x.ged:null);});
+$("btnConfirmOut").addEventListener("click",confirmOut);
+
+/* =================== CARI =================== */
+function renderCari(){
+  const b=$("cBatch").value.trim();S.cari=new Set();
+  if(!b){$("cariList").innerHTML="";msg("cariMsg","","");return;}
+  const res=findPal(b,$("cMat").value);res.forEach(p=>{if(p.lokasi)S.cari.add(p.lokasi);});
+  if(!res.length){msg("cariMsg","bad","TIDAK DITEMUKAN. Cek lagi No Batch dan No Material.");$("cariList").innerHTML="";return;}
+  const inRak=res.filter(p=>p.status==="simpan");
+  msg("cariMsg","find",res.length===1?(inRak.length?`Ada di <span class="loc sm find">${esc(res[0].lokasi)}</span>`:esc(where(res[0]))):`${res.length} palet ditemukan, ${inRak.length} di rak. Urut FIFO.`);
+  const addable=inRak.filter(p=>!Q.mv.includes(p.id));
+  $("cariList").innerHTML=res.map((p,i)=>`<div class="card" data-cid="${esc(p.id)}"><div class="row"><span class="meta"><span class="num">${i+1}.</span> ${palTxt(p)}<br><span class="small">${esc(p.nama)} · produksi ${fmtDate(p.prod)}</span></span><span>${qcP(p)}</span></div>
+    <div class="row">${p.status==="simpan"?`<span class="loc sm find">${esc(p.lokasi)}</span>`:`<span class="small">${esc(where(p))}</span>`}</div></div>`).join("");
+}
+["cBatch","cMat"].forEach(id=>$(id).addEventListener("input",()=>{renderCari();renderMap();}));
+$("cClear").addEventListener("click",()=>{$("cBatch").value="";$("cMat").value="";renderCari();renderMap();});
+/** Pindah lokasi lewat scan label rak (dipakai menu Cari dan daftar Perlu dipindahkan). */
+function startMove(id,el){
+  const p=S.pal.get(id);if(!p)return;
+  openScanner({title:"Pindah lokasi",sub:`${p.batch} no ${p.mat} · sekarang ${p.lokasi}`,continuous:false,onCode:(txt)=>{
+    const loc=resolveLoc(txt);if(!loc)return {ok:false,html:`GAGAL<small>${esc(locErr(txt))}</small>`};
+    const chk=checkLoc(p,loc,true);
+    if(chk)return {ok:false,html:`GAGAL<small>${esc(chk)}</small>`};
+    setTimeout(async()=>{const r=await act({action:"move",id,lokasi:loc},el);if(r.ok)msg(el,"ok",`Dipindah: ${palTxt(p)} ke <span class="loc sm done">${loc}</span>`);},50);
+    return {ok:true};
+  }});
+}
+$("cariList").addEventListener("click",e=>{
+  if(e.target.closest("[data-mvall]")){
+    findPal($("cBatch").value.trim(),$("cMat").value).filter(p=>p.status==="simpan"&&!Q.mv.includes(p.id)).forEach(p=>Q.mv.push(p.id));
+    saveQ();renderMv();renderCari();return;}
+  const card=e.target.closest("[data-cid]");if(!card)return;
+  if(e.target.closest("[data-mvadd]")){const id=card.dataset.cid;if(!Q.mv.includes(id))Q.mv.push(id);saveQ();renderMv();renderCari();return;}
+  if(e.target.closest("[data-move]"))startMove(card.dataset.cid,"cariMsg");
+});
+
+/* =================== CARI: ANTREAN PINDAH (borongan) =================== */
+function mvErr(id){
+  const p=S.pal.get(id),t=MVT[id];if(!p||!t)return "";
+  const e=checkLoc(p,t,true);if(e)return e;
+  if(!isLane(t)&&Q.mv.some(o=>o!==id&&MVT[o]===t))return t+" dobel dengan palet lain di antrean";
+  return "";
+}
+function renderMv(){
+  const n=Q.mv.length,ready=Q.mv.filter(id=>MVT[id]&&!mvErr(id)).length,noT=Q.mv.filter(id=>!MVT[id]).length;
+  $("cntMvQ").textContent=n;
+  $("btnConfirmMv").disabled=!ready;$("btnConfirmMv").textContent=ready?`Konfirmasi pindah ${ready} palet`:"Konfirmasi pindah";
+  $("btnScanMvTo").disabled=!noT;$("btnClearMv").disabled=!n;
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#listMvQ"))return;
+  $("listMvQ").innerHTML=n?`<div class="tw"><table class="t"><thead><tr><th>#</th><th>Palet</th><th>Dari</th><th>Ke (scan / ketik)</th><th></th></tr></thead><tbody>${Q.mv.map((id,i)=>{const p=S.pal.get(id),e=mvErr(id);
+    return `<tr><td class="num">${i+1}</td><td>${p?palTxt(p):esc(id)}<br>${p?qcP(p):""}</td><td><span class="loc sm">${esc(p?p.lokasi:"-")}</span></td>
+    <td><input data-mvt="${esc(id)}" value="${esc(MVT[id]||"")}" placeholder="FG17-01-09-A" autocomplete="off" autocapitalize="characters" style="padding:6px 8px;font-family:var(--mono);min-width:130px">${e?`<div class="small" style="color:var(--bad)">${esc(e)}</div>`:""}</td>
+    <td><button class="btn sm ghost" data-rmmv="${esc(id)}">Hapus</button></td></tr>`;}).join("")}</tbody></table></div>`
+    :`<div class="empty">Belum ada palet di antrean pindah. Cari palet lalu tekan + Antrean pindah.</div>`;
+}
+$("listMvQ").addEventListener("change",e=>{const i=e.target.closest("[data-mvt]");if(!i)return;const id=i.dataset.mvt,v=i.value.trim(),loc=v?resolveLoc(v):"";
+  MVT[id]=loc;saveQ();if(v&&!loc)msg("cariMsg","bad",esc(locErr(v)));else msg("cariMsg","","");renderMv();});
+$("listMvQ").addEventListener("click",e=>{const b=e.target.closest("[data-rmmv]");if(!b)return;
+  Q.mv=Q.mv.filter(x=>x!==b.dataset.rmmv);delete MVT[b.dataset.rmmv];saveQ();renderMv();renderCari();});
+$("btnClearMv").addEventListener("click",()=>{Q.mv=[];MVT={};saveQ();renderMv();renderCari();});
+function scanMvTo(text){
+  const loc=resolveLoc(text);if(!loc)return {ok:false,html:`GAGAL<small>${esc(locErr(text))}</small>`,short:"GAGAL · "+esc(locErr(text))};
+  const id=Q.mv.find(x=>!MVT[x]);if(!id)return {ok:false,html:`SEMUA SUDAH PUNYA TUJUAN<small>Tekan Konfirmasi</small>`,short:"Semua palet sudah punya tujuan"};
+  const p=S.pal.get(id),tag=`${esc(p.batch)} no ${esc(p.mat)}`;
+  const e=checkLoc(p,loc,true)||(!isLane(loc)&&Q.mv.some(o=>MVT[o]===loc)?loc+" sudah dipakai palet lain di antrean":"");
+  if(e)return {ok:false,html:`GAGAL<small>${tag}: ${esc(e)}</small>`,short:`GAGAL · ${tag} · ${esc(e)}`};
+  MVT[id]=loc;saveQ();renderMv();
+  const nx=S.pal.get(Q.mv.find(x=>!MVT[x]));
+  return {ok:true,html:`SUKSES · ${tag} → ${loc}<small>${nx?"Berikutnya: "+esc(nx.batch)+" no "+esc(nx.mat):"Semua sudah punya tujuan, tekan Konfirmasi"}</small>`,short:`${tag} → ${loc}`};
+}
+$("btnScanMvTo").addEventListener("click",()=>openScanner({title:"Scan rak tujuan",sub:"",continuous:true,confirm:true,count:()=>Q.mv.filter(id=>MVT[id]).length,onCode:scanMvTo,onConfirm:confirmMv}));
+async function confirmMv(){
+  const items=Q.mv.filter(id=>MVT[id]&&!mvErr(id)).map(id=>({id,lokasi:MVT[id]}));
+  if(!items.length){msg("cariMsg","bad","Belum ada palet dengan rak tujuan yang valid.");return;}
+  const r=await batchAct({action:"moveBatch",items},"cariMsg");if(!r.ok)return;
+  const done=r.done||[];Q.mv=Q.mv.filter(id=>!done.includes(id));done.forEach(id=>delete MVT[id]);saveQ();renderMv();renderCari();
+  const nf=(r.failed||[]).length;
+  msg("cariMsg",nf?"wait":"ok",`${done.length} palet dipindah.`+(nf?`<br>Gagal ${nf}:<br>${failTxt(r.failed)}`:"")+legacyNote(r));
+}
+$("btnConfirmMv").addEventListener("click",confirmMv);
+$("listMis").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-mv]");if(!b)return;const id=b.closest("[data-mid]").dataset.mid,p=S.pal.get(id),rec=D.misRec.get(id);if(!p)return;
+  if(b.dataset.mv==="scan")startMove(id,"msgIn");
+  if(b.dataset.mv==="ok"&&rec){const r=await act({action:"move",id,lokasi:rec},"msgIn");if(r.ok)msg("msgIn","ok",`Dipindah: ${palTxt(p)} ke <span class="loc sm done">${rec}</span>`);}
+});
+function checkLoc(p,loc,move){
+  const x=L.get(loc);
+  if(!x)return "Bukan kode rak yang dikenal: "+loc;
+  const from=move&&p.lokasi&&L.get(p.lokasi)?L.get(p.lokasi).fungsi:"";
+  const rule=locRule(p.qc,x.fungsi,from);if(rule)return rule;
+  if(move&&p.lokasi===loc)return "Palet sudah di "+loc;
+  if(!x.lane&&D.occ.has(loc)){const o=S.pal.get(D.occ.get(loc));return loc+" sudah terisi "+(o?o.batch+" no "+o.mat+" ("+o.qc+")":"palet lain");}
+  return "";
+}
+
+/* =================== PETA =================== */
+function laneBtn(x){
+  const c=x.code,ps=D.lane.get(c)||[];
+  let cls="alane";
+  if(D.pickLane.has(c))cls+=" pk";else if(S.cari.has(c))cls+=" f";else if(ps.length)cls+=" fill";
+  if(ps.some(p=>isOv(p,x)))cls+=" ov";
+  const cnt={};ps.forEach(p=>{cnt[p.qc]=(cnt[p.qc]||0)+1;});
+  const sm=ps.length?`${ps.length} palet · `+Object.keys(cnt).map(k=>k+" "+cnt[k]).join(" · "):"kosong";
+  const pk=D.pickLane.has(c)?` · Picking P${D.pickLane.get(c).join(",P")}`:"";
+  return `<button class="${cls}" data-loc="${c}" aria-label="${c}"><b>${c}</b><span class="sm2">${esc(sm)}${esc(pk)}</span></button>`;
+}
+function renderMap(){
+  const g=S.gud,racks={};
+  for(const x of L.values())if(x.ged===g&&!x.lane){(racks[x.rak]=racks[x.rak]||{cells:new Set(),maxK:0,lvs:new Set(),fungsi:x.fungsi});racks[x.rak].cells.add(x.code);racks[x.rak].maxK=Math.max(racks[x.rak].maxK,+x.kol);racks[x.rak].lvs.add(x.lv);}
+  const lanes=[...L.values()].filter(x=>x.ged===g&&x.lane).sort((a,b)=>a.code.localeCompare(b.code));
+  /* lorong ganjil (L01, L03, ...) di bawah rak yang sama nomornya; lorong genap (L02, L04, ...) di atas rak berikutnya, jadi satu celah dengan lorong ganjil sebelumnya */
+  const afterRak=(c)=>{const n=+String(c).slice(-2);return pad(n%2?n:Math.max(1,n-1));};
+  const placed=new Set(),pre=g.replace("SD","FG");let h="";
+  Object.keys(racks).sort((a,b)=>+a-+b).forEach(r=>{const R=racks[r],lvs=[...R.lvs].sort().reverse();
+    const segs=ZONES[g+"|"+r]?ZONES[g+"|"+r].map(z=>({k1:z.k1,k2:Math.min(z.k2,R.maxK),fungsi:z.fungsi})).filter(z=>z.k1<=z.k2)
+      :[{k1:1,k2:R.maxK,fungsi:R.fungsi}];
+    if(segs.length>1)h+=`<div class="rkpair">`;
+    segs.forEach(sg=>{
+    const zc=sg.fungsi==="Simpan"?katOf(g):sg.fungsi,ztag={Slow:"SLOW",Fast:"FAST",Preloading:"PRE-LOADING",Reject:"REJECT",Inkubasi:"INKUBASI"}[zc]||zc.toUpperCase();
+    h+=`<div class="rk z${zc}"><div class="rn">RACK ${r}${segs.length>1?` · kol ${pad(sg.k1)}–${pad(sg.k2)}`:""}<em class="tag">${esc(ztag)}</em></div>`;
+    lvs.forEach(lv=>{h+=`<div class="rrow"><span class="lv">${lv}</span>`;
+      for(let k=sg.k1;k<=sg.k2;k++){const c=`${pre}-${r}-${pad(k)}-${lv}`;
+        if(!R.cells.has(c)){h+=`<span class="cell x"></span>`;continue;}
+        let cls="",t=pad(k);const id=D.occ.get(c),op=id?S.pal.get(id):null;
+        if(D.pick.has(c)){cls="pk";t="P"+D.pick.get(c);}
+        else if(S.cari.has(c))cls="f";else if(op){const q=op.qc;cls=q==="Release"?"sR":q==="Reject"?"sX":q==="On Hold"?"sH":q==="Campur"?"sC":"sI";}
+        else if(D.rekLoc.has(c)){cls="r";t="#"+D.rekLoc.get(c).n;}
+        const hp=op||(D.rekLoc.has(c)?D.rekLoc.get(c).p:null);
+        if(isOv(hp,L.get(c)))cls+=" ov";
+        h+=`<button class="cell ${cls}" data-loc="${c}" aria-label="${c}">${t}</button>`;}
+      h+=`</div>`;});
+    h+=`</div>`;});
+    if(segs.length>1)h+=`</div>`;
+    const grp=lanes.filter(x=>afterRak(x.code)===r);
+    if(grp.length){grp.forEach(x=>placed.add(x.code));h+=`<div class="arow">${grp.map(laneBtn).join("")}</div>`;}
+  });
+  const rest=lanes.filter(x=>!placed.has(x.code));
+  if(rest.length)h+=`<div class="arow">${rest.map(laneBtn).join("")}</div>`;
+  $("map").innerHTML=h||`<div class="empty">Master lokasi belum dimuat.</div>`;
+}
+$("segGud").addEventListener("click",e=>{const b=e.target.closest("[data-gud]");if(!b)return;S.gud=b.dataset.gud;
+  document.querySelectorAll("#segGud button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("cellInfo").hidden=true;renderMap();});
+$("map").addEventListener("click",e=>{
+  const b=e.target.closest("[data-loc]");if(!b)return;const c=b.dataset.loc,id=D.occ.get(c),info=$("cellInfo"),x=L.get(c);info.hidden=false;
+  if(x&&x.lane){
+    const ps=D.lane.get(c)||[];info.className=ps.length?"msg ok":"msg wait";
+    info.innerHTML=`<span class="loc sm ${ps.length?"done":""}">${c}</span> Lorong · ${ps.length} palet`+
+      ps.map(p=>`<div style="margin-top:8px;font-weight:500">${palTxt(p)} ${qcP(p)}<br><span class="small">${esc(p.nama)} · produksi ${fmtDate(p.prod)} · gudang asal ${esc(p.gudang)}</span></div>`).join("")+
+      (D.pickLane.has(c)?`<br><b>PICKING ${D.pickLane.get(c).map(n=>"#"+n).join(", ")}</b> · akan diambil, belum dikonfirmasi keluar`:"");
+    return;}
+  if(id){const p=S.pal.get(id);info.className="msg ok";info.innerHTML=`<span class="loc sm done">${c}</span> ${palTxt(p)} ${qcP(p)}<br><span class="small">${esc(p.nama)} · produksi ${fmtDate(p.prod)} · gudang asal ${esc(p.gudang)}</span>${D.pick.has(c)?`<br><b>PICKING #${D.pick.get(c)}</b> · akan diambil, belum dikonfirmasi keluar`:""}`;}
+  else{info.className="msg wait";info.innerHTML=`<span class="loc sm">${c}</span> Kosong · area ${esc(x?(x.fungsi==="Simpan"?katOf(x.ged):x.fungsi):"")}${D.rekLoc.has(c)?` · rekomendasi palet menunggu #${D.rekLoc.get(c).n}`:""}`;}
+});
+
+/* =================== PEMINDAI =================== */
+let qr=null,mode=null,onCode=null,lastText="",lastAt=0,coolUntil=0,busyScan=false;
+function beep(ok){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;beep.ctx=beep.ctx||new A();const c=beep.ctx,o=c.createOscillator(),g=c.createGain();
+  o.frequency.value=ok?1250:330;o.connect(g);g.connect(c.destination);g.gain.value=.12;o.start();o.stop(c.currentTime+(ok?.09:.28));}catch(e){}
+  if(navigator.vibrate)navigator.vibrate(ok?60:[80,60,80]);}
+function flash(cls,html){const f=$("flash");f.className="flash "+cls;f.innerHTML=html;}
+function updScan(){const b=$("scConfirm");
+  if(mode&&mode.confirm){const n=mode.count();b.hidden=false;b.textContent=`Konfirmasi (${n})`;b.disabled=!n;$("scSub").textContent=mode.sub2?mode.sub2():`Antrean: ${n} palet`;$("scDone").className="btn";}
+  else{b.hidden=true;$("scDone").className="btn ok";if(mode&&mode.sub2)$("scSub").textContent=mode.sub2();}}
+async function openScanner(opt){
+  mode=opt;onCode=opt.onCode;lastText="";lastAt=0;coolUntil=0;busyScan=false;
+  $("scTitle").textContent=opt.title;$("scSub").textContent=opt.sub||"";$("scanList").innerHTML="";
+  updScan();
+  flash("","Membuka kamera…");$("scanner").hidden=false;
+  try{const A=window.AudioContext||window.webkitAudioContext;if(A&&!beep.ctx)beep.ctx=new A();}catch(e){}
+  if(!window.Html5Qrcode){flash("bad","Pemindai gagal dimuat. Cek internet, lalu buka ulang halaman.");return;}
+  try{
+    qr=qr||new Html5Qrcode("reader",{verbose:false,formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.DATA_MATRIX],
+      experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+    await qr.start({facingMode:"environment"},
+      {fps:15,qrbox:(w,h)=>({width:Math.floor(w*0.9),height:Math.floor(Math.min(w,h)*0.8)}),aspectRatio:1.0,disableFlip:true,
+       videoConstraints:{facingMode:"environment",width:{ideal:1280},height:{ideal:1280}}},handleDecode,()=>{});
+    flash("",opt.hello||(opt.continuous?"Arahkan kamera ke QR palet. Kamera tetap menyala untuk palet berikutnya.":"Arahkan kamera ke kode"));
+  }catch(e){flash("bad","Kamera tidak bisa dibuka. Izinkan akses kamera di Safari, atau ketuk Ambil foto.");}
+}
+async function handleDecode(text){
+  const now=Date.now();
+  if(!mode||busyScan)return;
+  if(text===lastText&&now-lastAt<3000)return;
+  if(mode.continuous&&now<coolUntil)return;
+  lastText=text;lastAt=now;
+  if(mode.continuous){
+    busyScan=true;coolUntil=now+900;flash("","Memproses…");
+    const r=await onCode(text);beep(r.ok);flash(r.ok?"ok":"bad",r.html);
+    const row=document.createElement("div");
+    row.innerHTML=`<span class="${r.ok?"g":"r"}">${r.ok?"✔":"✖"} ${r.short}</span><span>${new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</span>`;
+    $("scanList").prepend(row);busyScan=false;updScan();
+  }else{
+    const r=onCode(text);
+    if(r&&r.ok===false){beep(false);flash("bad",r.html);return;}
+    beep(true);await closeScanner();
+  }
+}
+async function closeScanner(){$("scanner").hidden=true;mode=null;try{if(qr&&qr.isScanning)await qr.stop();}catch(e){}}
+$("scDone").addEventListener("click",closeScanner);
+$("scConfirm").addEventListener("click",async()=>{const m=mode;await closeScanner();if(m&&m.onConfirm)m.onConfirm();});
+$("scPhoto").addEventListener("click",async()=>{try{if(qr&&qr.isScanning)await qr.stop();}catch(e){}$("cam").value="";$("cam").click();});
+$("cam").addEventListener("change",async()=>{
+  const f=$("cam").files&&$("cam").files[0];if(!f||!mode)return;$("busy").hidden=false;let text=null;
+  try{text=await new Html5Qrcode("fileReader",{verbose:false}).scanFile(f,false);}catch(e){text=null;}
+  $("busy").hidden=true;
+  if(text){const m=mode;await handleDecode(text);if(m&&m.continuous&&mode)openScanner(m);}
+  else{beep(false);flash("bad","GAGAL: kode tidak terbaca dari foto. Coba lagi lebih dekat.");}
+});
+
+/* =================== MASUK (borongan) =================== */
+function scanInOne(text){
+  const p=parseQR(text);
+  if(p.err)return {ok:false,html:`GAGAL<small>${esc(p.err)}</small>`,short:"GAGAL · "+esc(p.err)};
+  if(!p.id)return {ok:false,html:`GAGAL<small>${esc(p.batch)} no ${esc(p.mat)}: label tidak ditemukan</small>`,short:`GAGAL · ${esc(p.batch)} no ${esc(p.mat)}`};
+  const tag=`${esc(p.batch)} no ${esc(p.mat)}`,q=S.pal.get(p.id);
+  if(!q)return {ok:false,html:`GAGAL<small>${tag}: label tidak ditemukan / sudah keluar / dibatalkan</small>`,short:`GAGAL · ${tag} · tidak ditemukan`};
+  if(Q.inn.includes(p.id))return {ok:false,html:`SUDAH ADA<small>${tag} sudah di antrean</small>`,short:`DOBEL · ${tag}`};
+  if(q.status!=="label"){const w=q.status==="tunggu"?"sudah diterima, menunggu diletakkan":"sudah tersimpan di "+q.lokasi;
+    return {ok:false,html:`GAGAL<small>${tag}: ${esc(w)}</small>`,short:`GAGAL · ${tag} · ${esc(w)}`};}
+  Q.inn.push(p.id);saveQ();renderQ();
+  return {ok:true,html:`SUKSES · ${tag}<small>${q.qc==="Reject"?"REJECT · ":""}Masuk antrean #${Q.inn.length}</small>`,short:`${tag} → antrean #${Q.inn.length}`};
+}
+$("btnScanIn").addEventListener("click",()=>openScanner({title:"Scan masuk",sub:"",continuous:true,confirm:true,count:()=>Q.inn.length,onCode:scanInOne,onConfirm:confirmIn}));
+
+/* ---- letakkan di lorong: scan label lorong dulu, lalu scan palet-palet yang diletakkan di situ ---- */
+let LANE_T="",LANEQ=[];
+function scanLane(text){
+  const loc=resolveLoc(text);
+  if(loc){
+    if(!isLane(loc))return {ok:false,html:`GAGAL<small>${esc(loc)} bukan lorong. Scan label lorong (FGxx-Lxx)</small>`,short:`GAGAL · ${esc(loc)} bukan lorong`};
+    LANE_T=loc;
+    return {ok:true,html:`LORONG ${esc(loc)}<small>Sekarang scan palet yang diletakkan di lorong ini</small>`,short:`Lorong → ${esc(loc)}`};
+  }
+  if(!LANE_T)return {ok:false,html:`SCAN LORONG DULU<small>Scan label lorong (FGxx-Lxx), baru scan palet</small>`,short:"GAGAL · belum scan lorong"};
+  const p=parseQR(text);
+  if(p.err)return {ok:false,html:`GAGAL<small>${esc(p.err)}</small>`,short:"GAGAL · "+esc(p.err)};
+  let ex=p.id?S.pal.get(p.id):null;
+  if(!ex){const c=findPal(p.batch,p.mat);
+    if(c.length===1)ex=c[0];
+    else return {ok:false,html:`GAGAL<small>${esc(p.batch)} no ${esc(p.mat)}: ${c.length?"lebih dari satu palet cocok":"tidak ditemukan"}</small>`,short:`GAGAL · ${esc(p.batch)} no ${esc(p.mat)}`};}
+  const tag=`${esc(ex.batch)} no ${esc(ex.mat)}`;
+  if(LANEQ.some(x=>x.id===ex.id))return {ok:false,html:`SUDAH ADA<small>${tag} sudah di antrean</small>`,short:`DOBEL · ${tag}`};
+  if(!["label","tunggu","simpan"].includes(ex.status))return {ok:false,html:`GAGAL<small>${tag}: tidak aktif</small>`,short:`GAGAL · ${tag}`};
+  const chk=checkLoc(ex,LANE_T,ex.status==="simpan");
+  if(chk)return {ok:false,html:`GAGAL<small>${tag}: ${esc(chk)}</small>`,short:`GAGAL · ${tag} · ${esc(chk)}`};
+  LANEQ.push({id:ex.id,lokasi:LANE_T});
+  const what=ex.status==="simpan"?"pindah dari "+ex.lokasi:ex.status==="label"?"diterima + diletakkan":"diletakkan";
+  return {ok:true,html:`SUKSES · ${tag}<small>${esc(what)} → ${esc(LANE_T)} · antrean #${LANEQ.length}</small>`,short:`${tag} → ${esc(LANE_T)}`};
+}
+async function confirmLane(){
+  const q=LANEQ.slice();
+  if(!q.length){msg("msgIn","bad","Antrean lorong kosong.");return;}
+  const recv=q.filter(x=>{const p=S.pal.get(x.id);return p&&p.status==="label";}).map(x=>x.id);
+  if(recv.length){const r0=await batchAct({action:"receiveBatch",ids:recv},"msgIn");if(!r0.ok)return;}
+  const pl=q.filter(x=>{const p=S.pal.get(x.id);return p&&p.status==="tunggu";});
+  const mv=q.filter(x=>{const p=S.pal.get(x.id);return p&&p.status==="simpan";});
+  let ok=0;const fail=[];
+  if(pl.length){const r=await batchAct({action:"placeBatch",items:pl},"msgIn");ok+=(r.done||[]).length;(r.failed||[]).forEach(f=>fail.push(f));}
+  if(mv.length){const r=await batchAct({action:"moveBatch",items:mv},"msgIn");ok+=(r.done||[]).length;(r.failed||[]).forEach(f=>fail.push(f));}
+  LANEQ=[];LANE_T="";
+  const lanes=[...new Set(q.map(x=>x.lokasi))].join(", ");
+  msg("msgIn",fail.length?"wait":"ok",`${ok} palet disimpan di lorong ${esc(lanes)}.`+(fail.length?`<br>Gagal ${fail.length}:<br>${failTxt(fail)}`:""));
+}
+$("btnLane").addEventListener("click",()=>{
+  LANE_T="";LANEQ=[];
+  openScanner({title:"Letakkan di lorong",sub:"",continuous:true,confirm:true,count:()=>LANEQ.length,
+    sub2:()=>(LANE_T?"Lorong "+LANE_T+" · ":"Belum ada lorong · ")+LANEQ.length+" palet",
+    hello:"1) Scan label LORONG  2) Scan semua palet di lorong itu  3) Konfirmasi. Ganti lorong dengan scan label lorong lain.",
+    onCode:scanLane,onConfirm:confirmLane});
+});
+
+/* ---- manual (jika tidak bisa scan) ---- */
+function renderInRes(){
+  if(!INRES){$("inFindResult").innerHTML="";return;}
+  const list=INRES.ids.map(id=>S.pal.get(id)).filter(p=>p&&p.status==="label");
+  if(!list.length){INRES=null;$("inFindResult").innerHTML="";return;}
+  const can=list.filter(p=>!Q.inn.includes(p.id));
+  $("inFindResult").innerHTML=(can.length>1?`<div class="acts" style="margin-top:12px"><button class="btn pri" data-addall>Tambah semua ke antrean (${can.length})</button></div>`:"")+
+  list.map(p=>{const inQ=Q.inn.includes(p.id);
+    return `<div class="card" style="margin-top:12px" data-inid="${esc(p.id)}">
+      <div class="meta">${palTxt(p)} ${qcP(p)}<br><span class="small">${esc(p.nama)} · produksi ${fmtDate(p.prod)}</span></div>
+      <div class="acts"><button class="btn ok" data-add ${inQ?"disabled":""}>${inQ?"Sudah di antrean":"Tambah ke antrean"}</button><button class="btn" data-no>Tutup</button></div></div>`;}).join("");
+}
+$("iFind").addEventListener("click",()=>{
+  const b=$("iBatch").value.trim(),g=$("iMat").value.trim();
+  if(!b){$("inFindResult").innerHTML=`<div class="msg bad">Isi No Batch (No Material boleh kosong).</div>`;return;}
+  if(g&&!matNums(g)){$("inFindResult").innerHTML=`<div class="msg bad">No Material ditulis seperti 01-14, 07, atau 01-11, 13.</div>`;return;}
+  const res=findPal(b,g,["label"]);
+  if(!res.length){INRES=null;
+    const any=findPal(b,g,null);
+    $("inFindResult").innerHTML=`<div class="msg bad">GAGAL: ${any.length?esc(any[0].batch+" no "+any[0].mat+": "+(any[0].status==="tunggu"?"sudah diterima, menunggu diletakkan":"sudah tersimpan di "+any[0].lokasi)):"label tidak ditemukan / sudah keluar / dibatalkan"}.</div>`;return;}
+  INRES={ids:res.map(p=>p.id)};renderInRes();
+});
+$("inFindResult").addEventListener("click",e=>{
+  if(e.target.closest("[data-addall]")&&INRES){INRES.ids.map(id=>S.pal.get(id)).filter(p=>p&&p.status==="label"&&!Q.inn.includes(p.id)).forEach(p=>Q.inn.push(p.id));saveQ();renderQ();renderInRes();return;}
+  const card=e.target.closest("[data-inid]");if(!card)return;
+  if(e.target.closest("[data-no]")){INRES=null;$("inFindResult").innerHTML="";return;}
+  if(e.target.closest("[data-add]")){const id=card.dataset.inid;if(!Q.inn.includes(id)){Q.inn.push(id);saveQ();}renderQ();renderInRes();}
+});
+
+async function confirmIn(){
+  const ids=Q.inn.filter(id=>{const p=S.pal.get(id);return p&&p.status==="label";});
+  if(!ids.length){msg("msgIn","bad","Antrean kosong.");return;}
+  const r=await batchAct({action:"receiveBatch",ids},"msgIn");if(!r.ok)return;
+  LASTIN=r.done||[];Q.inn=Q.inn.filter(id=>!LASTIN.includes(id));saveQ();INRES=null;render();
+  const nf=(r.failed||[]).length;
+  msg("msgIn",nf?"wait":"ok",`${LASTIN.length} palet diterima. Rekomendasi peletakan ada di bawah (kotak biru di peta).`+(nf?`<br>Gagal ${nf}:<br>${failTxt(r.failed)}`:"")+legacyNote(r));
+  $("inResult").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("listWait").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const card=b.closest("[data-id]"),id=card.dataset.id,p=S.pal.get(id),rek=D.rek.get(id);if(!p)return;
+  if(b.dataset.act==="cancel"){const r=await act({action:"unreceive",id},"msgIn");if(r.ok)msg("msgIn","wait",`${palTxt(p)} dikembalikan ke status belum diterima.`);}
+  if(b.dataset.act==="place")await place(id,rek);
+  if(b.dataset.act==="rak")openScanner({title:"Scan label rak",sub:`${p.batch} no ${p.mat} → ${rek}`,continuous:false,onCode:(txt)=>{
+    const loc=resolveLoc(txt);if(!loc)return {ok:false,html:`GAGAL<small>${esc(locErr(txt))}</small>`};
+    const chk=checkLoc(p,loc,false);
+    if(chk)return {ok:false,html:`GAGAL<small>${esc(chk)}</small>`};
+    setTimeout(()=>{
+      if(loc!==rek){const c=card.querySelector("[data-confirm]");
+        c.innerHTML=`<div class="msg find" style="margin:0">Lokasi yang di-scan <b>${loc}</b> berbeda dari rekomendasi <b>${rek}</b>.<div class="acts" style="margin-top:8px"><button class="btn warn" data-yes>Tetap simpan di ${loc}</button><button class="btn" data-no>Batal</button></div></div>`;
+        c.querySelector("[data-yes]").onclick=()=>place(id,loc);c.querySelector("[data-no]").onclick=()=>{c.innerHTML="";};}
+      else place(id,loc);},50);
+    return {ok:true};
+  }});
+});
+async function place(id,loc){const p=S.pal.get(id);if(!p||!loc)return;
+  const r=await act({action:"place",id,lokasi:loc},"msgIn");if(r.ok)msg("msgIn","ok",`Tersimpan: ${palTxt(p)} di <span class="loc sm done">${loc}</span>`);}
+
+/* =================== KELUAR (borongan + Picking) =================== */
+function outReason(p){
+  if(p.status!=="simpan")return where(p);
+  if(JENIS!=="Shipment"){if(p.qc!=="Reject")return `Keluar ${JENIS} hanya untuk palet REJECT (status palet ini: ${p.qc}).`;
+    const x=L.get(p.lokasi);return x&&x.fungsi==="Reject"?"":"Palet REJECT harus dipindah ke rak reject dulu (menu Simpan: scan palet, lalu scan rak reject).";}
+  if(p.qc==="Reject")return "Palet REJECT tidak boleh ke shipment. Pilih jenis keluar Reject atau Repro.";
+  if(p.qc==="Release")return "";
+  if(p.qc==="Reject"){const x=L.get(p.lokasi);return x&&x.fungsi==="Reject"?"":"Palet REJECT harus dipindah ke rak reject dulu (menu Simpan: scan palet, lalu scan rak reject).";}
+  return `Status QC ${p.qc}: belum boleh keluar (harus Release semua).`;
+}
+function scanOutOne(text){
+  const p=parseQR(text);
+  if(p.err)return {ok:false,html:`GAGAL<small>${esc(p.err)}</small>`,short:"GAGAL · "+esc(p.err)};
+  let ex=p.id?S.pal.get(p.id):null;
+  if(!ex){const c=findPal(p.batch,p.mat);
+    if(c.length===1)ex=c[0];
+    else return {ok:false,html:`GAGAL<small>${esc(p.batch)} no ${esc(p.mat)}: ${c.length?"lebih dari satu palet cocok":"tidak ditemukan"}</small>`,short:`GAGAL · ${esc(p.batch)} no ${esc(p.mat)}`};}
+  const tag=`${esc(ex.batch)} no ${esc(ex.mat)}`;
+  if(Q.out.includes(ex.id))return {ok:false,html:`SUDAH ADA<small>${tag} sudah di daftar keluar</small>`,short:`DOBEL · ${tag}`};
+  const why=outReason(ex);
+  if(why)return {ok:false,html:`GAGAL<small>${tag}: ${esc(why)}</small>`,short:`GAGAL · ${tag} · ${esc(why)}`};
+  Q.out.push(ex.id);saveQ();render();
+  return {ok:true,html:`SUKSES · ${tag}<small>Ambil dari ${esc(ex.lokasi)} · Picking #${Q.out.length}</small>`,short:`${tag} ← ${esc(ex.lokasi)}`};
+}
+$("btnScanOut").addEventListener("click",()=>openScanner({title:"Scan keluar",sub:"Scan semua palet yang diambil, lalu Selesai",continuous:true,onCode:scanOutOne}));
+function showOut(list,label){
+  if(!list.length){OUTRES=null;$("outResult").innerHTML=`<div class="msg bad">GAGAL: ${label} tidak ditemukan.</div>`;return;}
+  OUTRES={ids:list.map(p=>p.id)};renderOutRes();
+}
+function renderOutRes(){
+  if(!OUTRES)return;
+  const list=OUTRES.ids.map(id=>S.pal.get(id)).filter(Boolean);
+  if(!list.length){OUTRES=null;$("outResult").innerHTML="";return;}
+  const can=list.filter(p=>!outReason(p)&&!Q.out.includes(p.id));
+  $("outResult").innerHTML=(can.length>1?`<div class="acts" style="margin-top:12px"><button class="btn pri" data-addall>Tambah semua yang bisa keluar (${can.length})</button></div>`:"")+
+  list.map(ex=>{const why=outReason(ex),inQ=Q.out.includes(ex.id);
+    const older=(why||ex.qc!=="Release")?[]:D.stored.filter(q=>q.id!==ex.id&&q.item===ex.item&&q.qc==="Release"&&(q.prod||"")<(ex.prod||"")).sort((a,b)=>(a.prod||"").localeCompare(b.prod||""));
+    return `<div class="card" style="margin-top:12px" data-out="${esc(ex.id)}">
+      <div class="row"><span class="small">Ambil dari</span>${ex.lokasi?`<span class="loc find">${esc(ex.lokasi)}</span>`:"-"}</div>
+      <div class="meta">${palTxt(ex)} ${qcP(ex)}<br><span class="small">${esc(ex.nama)} · produksi ${fmtDate(ex.prod)}</span></div>
+      ${why?`<div class="msg bad" style="margin:0">GAGAL: ${esc(why)}</div>`:""}
+      ${older.length?`<div class="msg wait" style="margin:0">FIFO: masih ada ${older.length} palet Release lebih lama, mis. ${esc(older[0].batch)} no ${esc(older[0].mat)} di ${esc(older[0].lokasi)}.</div>`:""}
+      <div class="acts"><button class="btn pick" data-add ${why||inQ?"disabled":""}>${inQ?"Sudah di daftar":"Tambah ke daftar keluar"}</button><button class="btn" data-no>Tutup</button></div></div>`;}).join("");
+}
+$("outResult").addEventListener("click",e=>{
+  if(e.target.closest("[data-addall]")&&OUTRES){OUTRES.ids.map(id=>S.pal.get(id)).filter(p=>p&&!outReason(p)&&!Q.out.includes(p.id)).forEach(p=>Q.out.push(p.id));saveQ();render();return;}
+  const card=e.target.closest("[data-out]");if(!card)return;
+  if(e.target.closest("[data-no]")){OUTRES=null;$("outResult").innerHTML="";return;}
+  if(e.target.closest("[data-add]")){const id=card.dataset.out;if(!Q.out.includes(id)){Q.out.push(id);saveQ();}render();}
+});
+$("oFind").addEventListener("click",()=>{const b=$("oBatch").value.trim(),g=$("oMat").value.trim();
+  if(!b){$("outResult").innerHTML=`<div class="msg bad">Isi No Batch (No Material boleh kosong).</div>`;return;}
+  if(g&&!matNums(g)){$("outResult").innerHTML=`<div class="msg bad">No Material ditulis seperti 01-14, 07, atau 01-11, 13.</div>`;return;}
+  showOut(findPal(b,g,g?null:["simpan"]),g?`Batch ${esc(b)} no ${esc(g)}`:`Batch ${esc(b)} di rak`);});
+/* ---------- data shipment aktif (diingat di perangkat ini) ---------- */
+let JENIS=(lsGet("slr_jenis")==="Reject"||lsGet("slr_jenis")==="Repro")?lsGet("slr_jenis"):"Shipment";
+function shipNow(){return JENIS==="Shipment"?{jenis:"Shipment",shipment:$("sNo").value.trim(),lot:$("sLot").value.trim(),po:$("sPO").value.trim()}:{jenis:JENIS,dok:$("sDok").value.trim(),shipment:""};}
+function setJenis(j){JENIS=j;lsSet("slr_jenis",j);
+  document.querySelectorAll("#segJenis button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.j===j?"true":"false"));
+  $("shipBox").hidden=j!=="Shipment";$("rjBox").hidden=j==="Shipment";
+  $("rjTxt").innerHTML=j==="Reject"?"<b>Keluar Reject</b>: khusus palet status <b>Reject</b> yang ada di rak reject. Bersifat <b>final</b>, tidak bisa dibatalkan.":
+    "<b>Keluar Repro</b> (kembali ke produksi untuk diproses ulang): khusus palet status <b>Reject</b> yang ada di rak reject. Bersifat <b>final</b>, tidak bisa dibatalkan.";
+  $("btnOut2").lastChild.textContent=j==="Shipment"?"Mulai scan keluar":"Mulai scan keluar "+j;}
+$("segJenis").addEventListener("click",e=>{const b=e.target.closest("[data-j]");if(b)setJenis(b.dataset.j);});
+(function(){let v={};try{v=JSON.parse(lsGet("slr_scanlocShip")||"{}");}catch(e){}
+  $("sNo").value=v.shipment||"";$("sLot").value=v.lot||"";$("sPO").value=v.po||"";})();
+["sNo","sLot","sPO"].forEach(id=>$(id).addEventListener("input",()=>{lsSet("slr_scanlocShip",JSON.stringify(shipNow()));renderQ();}));
+$("listOut").addEventListener("click",async e=>{
+  if(!e.target.closest("[data-reship]"))return;const id=e.target.closest("[data-oid]").dataset.oid,p=S.out.find(x=>x.id===id);if(!p)return;
+  const sh=shipNow();if(!sh.shipment){$("outResult").innerHTML=`<div class="msg bad">Isi Data shipment di atas dulu (Shipment No wajib), lalu ketuk lagi.</div>`;window.scrollTo(0,0);return;}
+  if(!confirm(`Ubah shipment palet ${p.batch} no ${p.mat} menjadi ${sh.shipment} / Lot ${sh.lot||"-"} / PO ${sh.po||"-"}?`))return;
+  const r=await act({action:"ship",ids:[id],ship:sh},"outResult");
+  if(r.ok){$("outResult").innerHTML=`<div class="msg ok">${esc(r.msg)}</div>`;loadShips(true);}
+});
+async function confirmOut(){
+  const ids=Q.out.filter(id=>{const p=S.pal.get(id);return p&&p.status==="simpan";});
+  if(!ids.length){$("outResult").innerHTML=`<div class="msg bad">Daftar keluar kosong.</div>`;return;}
+  const ship=shipNow();
+  if(!ship.shipment&&!confirm("Shipment No masih kosong. Tetap keluarkan palet tanpa data shipment?"))return;
+  const snap=new Map(ids.map(id=>[id,S.pal.get(id)]));
+  const r=await batchAct({action:"outBatch",ids,ship},"outResult");if(!r.ok)return;
+  loadShips(true);
+  OUTRES=null;
+  const locs=(r.done||[]).map(id=>snap.get(id)).filter(Boolean).map(p=>`<span class="loc sm done">${esc(p.lokasi)}</span>`).join(" ");
+  const nf=(r.failed||[]).length;
+  $("outResult").innerHTML=`<div class="msg ok">SUKSES keluar ${(r.done||[]).length} palet. Lokasi dikosongkan:<br><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${locs}</div></div>`+
+    (nf?`<div class="msg bad">Gagal ${nf}:<br>${failTxt(r.failed)}</div>`:"")+(r.legacy?`<div class="small">${legacyNote(r).replace("<br>","")}</div>`:"");
+}
+
+/* =================== CEK: scan palet -> info lengkap, scan rak -> isi rak =================== */
+function allPal(){return [...S.pal.values(),...S.out,...S.batal];}
+function lookupPal(text){
+  const q=parseQR(text);if(q.err)return {err:q.err};
+  const all=allPal();let c=q.id?all.filter(p=>p.id===q.id):[];
+  if(!c.length&&q.batch)c=all.filter(p=>String(p.batch).toUpperCase()===q.batch&&p.mat===q.mat);
+  if(!c.length)return {err:`${q.batch||""} no ${q.mat||""}: tidak terdaftar di sistem`};
+  return {p:c.find(p=>p.status!=="batal"&&p.status!=="keluar")||c[c.length-1]};
+}
+const STATTXT={label:"Belum diterima gudang",tunggu:"Diterima, menunggu diletakkan",simpan:"Tersimpan di rak",keluar:"Sudah keluar gudang",batal:"Label dibatalkan"};
+const jam=t=>t?new Date(t).toLocaleString("id-ID",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"-";
+function palInfoHtml(p){
+  const kv=(k,v)=>`<tr><td class="small" style="padding:3px 10px 3px 0;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:3px 0"><b>${esc(v||"-")}</b></td></tr>`;
+  const lok=p.status==="simpan"?`<span class="loc sm find">${esc(p.lokasi)}</span>`:"";
+  return `<div class="card"><div class="row"><b style="font-size:16px">${esc(p.nama)}</b>${qcP(p)}</div>
+    <div class="row"><span class="small">${esc(STATTXT[p.status]||p.status)}</span>${lok}</div>
+    <table style="border-collapse:collapse;font-size:14px">
+    ${kv("Item Code",p.item)}${kv("Nomor Batch",p.batch)}${kv("Nomor Palet",p.palet)}${kv("Nomor Material",p.mat)}
+    ${kv("Jumlah",(p.jumlah||"-")+" "+(p.satuan||""))}${kv("Gudang",p.gudang)}
+    ${kv("Tanggal Produksi",ddmmyyyy(p.prod))}${kv("Tanggal Kadaluwarsa",ddmmyyyy(p.exp))}
+    ${kv("No Lot",p.lot)}${kv("Kode Mesin",p.mesin)}${kv("Waktu Pengisian",p.kemas)}${kv("Keterangan",p.ket)}${kv("Diinput oleh",p.oleh)}
+    ${kv("Label dibuat",jam(p.tLabel))}${kv("Diterima gudang",jam(p.tMasuk))}${kv("Disimpan",jam(p.tSimpan))}
+    ${p.status==="keluar"?kv("Keluar",jam(p.tKeluar))+(p.jenisK==="Reject"||p.jenisK==="Repro"?kv("Jenis keluar",p.jenisK)+kv("No dokumen",p.dokK):kv("Shipment / Lot / PO",[p.ship.shipment,p.ship.lot,p.ship.po].filter(Boolean).join(" / "))):""}
+    ${p.status==="batal"?kv("Alasan batal",p.alasan):""}</table></div>`;
+}
+function rakInfoHtml(code){
+  const x=L.get(code),isi=[...S.pal.values()].filter(p=>p.status==="simpan"&&p.lokasi===code).sort((a,b)=>a.batch.localeCompare(b.batch)||palNum(a)-palNum(b));
+  const head=`<div class="row"><span class="loc find" style="font-size:20px">${esc(code)}</span><span class="small">${esc(x?x.fungsi:"")} · ${x&&x.lane?isi.length+" palet":(isi.length?"Terisi":"Kosong")}</span></div>`;
+  const body=isi.length?isi.map(p=>`<div class="card" data-info="${esc(p.id)}" style="cursor:pointer"><div class="row"><span class="meta">${palTxt(p)}<br><span class="small">${esc(p.nama)} · disimpan ${jam(p.tSimpan)}</span></span>${qcP(p)}</div><div class="small">Ketuk untuk info lengkap</div></div>`).join("")
+    :`<div class="empty">${x&&x.lane?"Lorong":"Rak"} ini kosong di sistem.</div>`;
+  return `<div class="card">${head}</div>${body}`;
+}
+function showInfo(text){
+  const loc=resolveLoc(text);
+  if(loc){$("infoBox").innerHTML=rakInfoHtml(loc);return {ok:true};}
+  const f=lookupPal(text);if(f.err)return {ok:false,html:`GAGAL<small>${esc(f.err)}</small>`};
+  $("infoBox").innerHTML=palInfoHtml(f.p);return {ok:true};
+}
+$("btnScanFind").addEventListener("click",()=>openScanner({title:"Cek palet / rak",sub:"Scan QR palet atau label rak/lorong",continuous:false,onCode:(txt)=>{
+  const r=showInfo(txt);if(r.ok)setTimeout(()=>$("infoBox").scrollIntoView({behavior:"smooth",block:"start"}),100);return r;}}));
+/* cari rak manual: kode lengkap -> isi rak; kode sebagian (mis. FG18-06) -> daftar lokasi di rak itu */
+function normRak(t){
+  const u=String(t||"").trim().toUpperCase();if(!u)return "";
+  const ex=resolveLoc(u);if(ex)return ex;
+  const m=u.match(/^(?:FG)?\s*[-_\/. ]?\s*(\d{2})(?:\s*[-_\/. ]\s*|\s+)?(\d{1,2})?(?:\s*[-_\/. ]\s*(\d{1,2}))?(?:\s*[-_\/. ]?\s*([A-Z]))?$/);
+  if(!m)return u;
+  let c="FG"+m[1];if(m[2])c+="-"+m[2].padStart(2,"0");if(m[3])c+="-"+m[3].padStart(2,"0");if(m[4]&&m[3])c+="-"+m[4];
+  return c;
+}
+function rakManual(){
+  const raw=$("cRak").value;if(!raw.trim()){$("infoBox").innerHTML="";return;}
+  const c=normRak(raw);
+  if(L.has(c)){$("infoBox").innerHTML=rakInfoHtml(c);return;}
+  const occ=new Map();[...S.pal.values()].forEach(p=>{if(p.status==="simpan"&&p.lokasi){const a=occ.get(p.lokasi)||[];a.push(p);occ.set(p.lokasi,a);}});
+  const list=[...L.values()].filter(x=>x.code.startsWith(c+"-")||x.code.startsWith(c)&&c.length>=7)
+    .sort((a,b)=>a.code.localeCompare(b.code));
+  if(!list.length){$("infoBox").innerHTML=`<div class="empty">Kode "${esc(raw)}" tidak ditemukan. Contoh: FG18-06-10-C, FG18-06, FG17-L02.</div>`;return;}
+  const isi=list.filter(x=>occ.has(x.code)).length;
+  $("infoBox").innerHTML=`<div class="card"><div class="row"><b>${esc(c)}</b><span class="small">${list.length} lokasi · ${isi} terisi · ${list.length-isi} kosong</span></div><div class="small">Ketuk lokasi untuk melihat isinya.</div></div>`+
+    list.slice(0,150).map(x=>{const a=occ.get(x.code)||[];
+      return `<div class="card" data-rak="${esc(x.code)}" style="cursor:pointer;padding:8px 12px;gap:4px"><div class="row"><span class="mono"><b>${esc(x.code)}</b></span><span class="small">${esc(x.fungsi)}</span></div>
+      <div class="small">${a.length?a.slice(0,3).map(p=>`${esc(p.batch)} no ${esc(p.mat)} · ${esc(p.qc)}`).join("<br>")+(a.length>3?`<br>+${a.length-3} palet lain`:""):"Kosong"}</div></div>`;}).join("")+
+    (list.length>150?`<div class="small">Ditampilkan 150 dari ${list.length}. Ketik lebih lengkap untuk mempersempit.</div>`:"");
+}
+$("cRakGo").addEventListener("click",rakManual);
+$("cRak").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();rakManual();}});
+$("infoBox").addEventListener("click",e=>{const r=e.target.closest("[data-rak]");if(r){$("cRak").value=r.dataset.rak;$("infoBox").innerHTML=rakInfoHtml(r.dataset.rak);return;}});
+$("infoBox").addEventListener("click",e=>{const c=e.target.closest("[data-info]");if(!c)return;const p=allPal().find(x=>x.id===c.dataset.info);if(p)$("infoBox").insertAdjacentHTML("beforeend",palInfoHtml(p));c.remove();});
+
+
+
+/* =================== RINGKAS: SIMPAN (scan palet + scan lokasi = 1 transaksi) =================== */
+let CUR=null;const PUTLOG=[],OUTLOG=[];
+function recFor(p){
+  if(p.status==="simpan"){const x=L.get(p.lokasi);if(x&&locRule(p.qc,x.fungsi,x.fungsi))return D.misRec.get(p.id)||freeLoc(p,new Set(D.occ.keys()));return "";}
+  return D.rek.get(p.id)||freeLoc(p,new Set([...D.occ.keys(),...D.rekLoc.keys()]));
+}
+function findScanned(text){
+  const q=parseQR(text);if(q.err)return {err:q.err};
+  let p=q.id?S.pal.get(q.id):null;
+  if(!p){const c=findPal(q.batch,q.mat);if(c.length===1)p=c[0];}
+  if(!p)return {err:`${q.batch||""} no ${q.mat||""}: tidak ditemukan / sudah keluar / dibatalkan`};
+  return {p};
+}
+function renderPutLog(){
+  $("cntPut").textContent=PUTLOG.length;
+  $("putLog").innerHTML=PUTLOG.length?PUTLOG.slice(0,15).map(t=>`<div class="card"><div class="row"><span class="meta">${t.txt}</span><span class="loc sm ${t.ok?"done":""}" style="${t.ok?"":"background:var(--bad-bg);color:var(--bad);border-color:var(--bad)"}">${esc(t.loc||"GAGAL")}</span></div>${t.msg?`<div class="small">${esc(t.msg)}</div>`:""}<div class="small">${esc(t.jam)}</div></div>`).join(""):`<div class="empty">Belum ada transaksi.</div>`;
+}
+const jamNow=()=>new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+async function scanPut(text){
+  const loc=resolveLoc(text);
+  if(loc){
+    if(!CUR){const isi=[...S.pal.values()].filter(p=>p.status==="simpan"&&p.lokasi===loc);
+      const t=isi.length?isi.slice(0,4).map(p=>`${esc(p.batch)} no ${esc(p.mat)} (${esc(p.qc)})`).join("<br>")+(isi.length>4?`<br>+${isi.length-4} palet lain`:""):"Kosong";
+      return {ok:true,html:`ISI ${esc(loc)}<small>${t}<br>Untuk menyimpan: scan QR palet dulu, lalu scan rak.</small>`,short:`Cek ${esc(loc)} · ${isi.length?isi.length+" palet":"kosong"}`};}
+    const p=S.pal.get(CUR)||null;if(!p){CUR=null;return {ok:false,html:"GAGAL<small>Data palet berubah, scan ulang palet</small>",short:"GAGAL · scan ulang palet"};}
+    const tag=`${esc(p.batch)} no ${esc(p.mat)}`;
+    const chk=checkLoc(p,loc,p.status==="simpan");
+    if(chk)return {ok:false,html:`GAGAL · ${esc(loc)}<small>${tag}: ${esc(chk)}</small>`,short:`GAGAL · ${tag} → ${esc(loc)} · ${esc(chk)}`};
+    const r=await act({action:"putaway",id:p.id,lokasi:loc},null,true);
+    CUR=null;
+    if(!r.ok){PUTLOG.unshift({ok:false,txt:palTxt(p),loc,msg:r.msg,jam:jamNow()});renderPutLog();
+      return {ok:false,html:`GAGAL<small>${tag}: ${esc(r.msg)}</small>`,short:`GAGAL · ${tag} · ${esc(r.msg)}`};}
+    const what=r.jenis==="pindah"?`Dipindah dari ${esc(r.dari||p.lokasi||"-")}`:"Diterima + disimpan";
+    PUTLOG.unshift({ok:true,txt:palTxt(p),loc,msg:what,jam:jamNow()});renderPutLog();
+    return {ok:true,html:`TERSIMPAN · ${esc(loc)}<small>${tag} · ${what}. Scan palet berikutnya.</small>`,short:`${tag} → ${esc(loc)}`};
+  }
+  const f=findScanned(text);
+  if(f.err)return {ok:false,html:`GAGAL<small>${esc(f.err)}</small>`,short:"GAGAL · "+esc(f.err)};
+  const p=f.p,tag=`${esc(p.batch)} no ${esc(p.mat)}`;CUR=p.id;
+  const rec=recFor(p);
+  const now=p.status==="simpan"?`Sekarang di ${esc(p.lokasi)} · scan lokasi tujuan untuk pindah`:(p.status==="label"?"Palet baru dari produksi":"Menunggu diletakkan");
+  return {ok:true,html:`${tag} ${p.qc!=="Release"?"· "+esc(p.qc):""}${rec?`<span style="display:block;font:700 30px var(--mono);margin:6px 0">${esc(rec)}</span>`:""}<small>${now}${rec?" · rekomendasi di atas":""}. Sekarang scan label lokasi.</small>`,short:`${tag} · pilih lokasi`};
+}
+$("btnPut").addEventListener("click",()=>{CUR=null;openScanner({title:"Simpan / Pindah",continuous:true,
+  sub2:()=>CUR&&S.pal.get(CUR)?`Palet ${S.pal.get(CUR).batch} no ${S.pal.get(CUR).mat} → scan lokasi`:"Langkah 1: scan QR palet",
+  confirm:false,hello:"1) Scan QR palet  2) Scan label lokasi. Kamera tetap menyala.",onCode:scanPut});});
+
+/* =================== RINGKAS: KELUAR (1 scan = 1 palet keluar) =================== */
+function renderOutLog(){
+  $("cntOut2").textContent=OUTLOG.filter(t=>t.ok&&!t.undo).length;
+  $("outLog").innerHTML=OUTLOG.length?OUTLOG.slice(0,20).map((t,i)=>`<div class="card"><div class="row"><span class="meta">${t.txt}<br><span class="small">${esc(t.jam)}${t.ship?" · "+esc(t.ship):""}</span></span>${t.ok?(t.undo?`<span class="qc Inkubasi">Dibatalkan</span>`:`<span class="loc sm pick">${esc(t.loc)}</span>`):`<span class="qc Reject">Gagal</span>`}</div>${t.msg?`<div class="small">${esc(t.msg)}</div>`:""}${t.ok&&!t.undo&&!t.final?`<div class="acts"><button class="btn sm ghost" data-unout="${i}">Batalkan (salah scan)</button></div>`:""}</div>`).join(""):`<div class="empty">Belum ada palet keluar di sesi ini.</div>`;
+}
+async function scanOut2(text){
+  if(resolveLoc(text))return {ok:false,html:"Ini label LOKASI<small>Di menu Keluar cukup scan QR palet</small>",short:"GAGAL · label lokasi"};
+  const f=findScanned(text);
+  if(f.err)return {ok:false,html:`GAGAL<small>${esc(f.err)}</small>`,short:"GAGAL · "+esc(f.err)};
+  const p=f.p,tag=`${esc(p.batch)} no ${esc(p.mat)}`,why=outReason(p);
+  if(why)return {ok:false,html:`TIDAK BOLEH KELUAR<small>${tag}: ${esc(why)}</small>`,short:`GAGAL · ${tag} · ${esc(why)}`};
+  const ship=shipNow(),loc=p.lokasi,txt=palTxt(p);
+  const r=await act({action:"outBatch",ids:[p.id],ship},null,true);
+  if(!r.ok||(r.failed&&r.failed.length)){const m=r.failed&&r.failed[0]?r.failed[0].msg:r.msg;OUTLOG.unshift({ok:false,txt,msg:m,jam:jamNow()});renderOutLog();
+    return {ok:false,html:`GAGAL<small>${tag}: ${esc(m)}</small>`,short:`GAGAL · ${tag}`};}
+  const lbl=ship.jenis==="Shipment"?ship.shipment:("KELUAR "+ship.jenis.toUpperCase()+(ship.dok?" · "+ship.dok:""));
+  OUTLOG.unshift({ok:true,id:p.id,txt,loc,ship:lbl,final:ship.jenis!=="Shipment",jam:jamNow()});renderOutLog();loadShips(true);
+  return {ok:true,html:`${ship.jenis==="Shipment"?"KELUAR":"KELUAR "+ship.jenis.toUpperCase()} · ${tag}<small>Dari ${esc(loc)}${lbl?" · "+esc(lbl):""} · ${OUTLOG.filter(t=>t.ok&&!t.undo).length} palet sesi ini</small>`,short:`${tag} ← ${esc(loc)}`};
+}
+$("btnOut2").addEventListener("click",()=>{
+  if(JENIS==="Shipment"&&!shipNow().shipment&&!confirm("Shipment No masih kosong. Tetap scan keluar tanpa data shipment?"))return;
+  if(JENIS!=="Shipment"&&!confirm(`Mode keluar ${JENIS.toUpperCase()}: palet Reject yang di-scan langsung keluar dan tidak bisa dibatalkan. Lanjut?`))return;
+  openScanner({title:JENIS==="Shipment"?"Scan keluar":"Scan keluar "+JENIS,continuous:true,confirm:false,sub2:()=>JENIS==="Shipment"?(shipNow().shipment||"tanpa shipment"):"Keluar "+JENIS+(shipNow().dok?" · "+shipNow().dok:""),
+    hello:"Scan QR palet yang dimuat. 1 scan = 1 palet keluar.",onCode:scanOut2});});
+setJenis(JENIS);
+$("outLog").addEventListener("click",async e=>{const b=e.target.closest("[data-unout]");if(!b)return;const t=OUTLOG[+b.dataset.unout];if(!t||!t.ok||t.undo)return;
+  const r=await act({action:"unout",id:t.id},"outMsg2");if(r.ok){t.undo=true;renderOutLog();msg("outMsg2","ok",esc(r.msg));loadShips(true);}});
+
+/* =================== ADMIN: PRODUKSI =================== */
+const prodOf=(item)=>M.produk.find(p=>p.item===item);
+function addMonths(iso,n){if(!iso)return"";const [y,m,d]=iso.split("-").map(Number);const dt=new Date(Date.UTC(y,m-1+n,d));
+  if(dt.getUTCDate()!==d)dt.setUTCDate(0);return dt.toISOString().slice(0,10);}
+function batchRows(batch){const b=String(batch||"").trim().toUpperCase();return [...S.pal.values(),...S.out].filter(p=>String(p.batch).toUpperCase()===b);}
+function batchSeq(batch){const all=batchRows(batch);
+  return {maxPal:all.reduce((m,p)=>Math.max(m,palNum(p)),0),maxMat:all.reduce((m,p)=>Math.max(m,...(p.nums.length?p.nums:[0])),0)};}
+let DRAFT=[];
+function onItemChange(keepNums){
+  const pr=prodOf($("pItem").value);if(!pr){$("pInfo").textContent="Pilih item.";return;}
+  lsSet("slr_lastItem",pr.item);
+  $("pInfo").innerHTML=`<b>${esc(pr.nama)}</b><br>Satuan palet: <b>${esc(pr.satPal)}</b> · Standar <b>${pr.qtyPal}</b> ${esc(pr.satPal)}/palet · Gudang utama <b>${esc(pr.gudang)}</b> · Masa simpan ${pr.masa} bulan`;
+  if(!keepNums||!$("pPer").value)$("pPer").value=pr.qtyPal||"";
+  if($("pProd").value)$("pExp").value=addMonths($("pProd").value,pr.masa);
+  regenDraft();
+}
+function suggestSeq(){const s=batchSeq($("pBatch").value);$("pPal").value=pad(s.maxPal+1);$("pMatStart").value=s.maxMat+1;regenDraft();}
+function regenDraft(){
+  const n=Math.min(40,Math.max(1,+$("pCount").value||1)),per=Math.max(1,+$("pPer").value||0),pal0=Math.max(1,+$("pPal").value||1),mat0=Math.max(1,+$("pMatStart").value||1);
+  DRAFT=[];for(let i=0;i<n;i++){const a=mat0+i*per;DRAFT.push({palet:pad(pal0+i),mat:per?matText(a,a+per-1):""});}
+  renderPreview();
+}
+function draftLabels(){
+  const pr=prodOf($("pItem").value),batch=$("pBatch").value.trim().toUpperCase();
+  if(!pr||!batch||!$("pProd").value)return [];
+  return DRAFT.map(d=>{const nums=matNums(d.mat)||[];
+    const l={item:pr.item,nama:pr.nama,batch,palet:pad(String(d.palet).trim()),mat:normMat(d.mat),nums,matA:nums[0]||0,matZ:nums[nums.length-1]||0,jumlah:String(nums.length),
+      satuan:pr.satPal,gudang:pr.gudang,prod:$("pProd").value,exp:$("pExp").value||addMonths($("pProd").value,pr.masa),lot:$("pLot").value.trim()||"-",
+      mesin:$("pMesin").value.trim()||"-",kemas:$("pKemas").value.trim()||"-",ket:$("pKet").value.trim()||"-",oleh:$("slr_pOleh").value.trim()||"-",
+      tLabel:Date.now(),qc:"Inkubasi",status:"label",cetak:0};
+    l.id=makeId(batch,l.palet);l.qr=buildQR(l);return l;});
+}
+function checkDraft(d){
+  const errs=[],info=[];if(!d.length)return {errs,info};
+  const exist=batchRows(d[0].batch),used=new Map();
+  exist.forEach(p=>p.nums.forEach(n=>used.set(n,"palet "+p.palet)));
+  const pals=new Set(exist.map(p=>pad(p.palet)));
+  d.forEach(l=>{
+    if(!l.nums.length)errs.push(`Palet ${l.palet}: No Material belum benar (contoh 01-14 atau 01-11, 13).`);
+    if(pals.has(l.palet))errs.push(`Palet ${l.palet} untuk batch ini sudah ada.`);pals.add(l.palet);
+    l.nums.forEach(n=>{if(used.has(n))errs.push(`No ${pad(n)} dobel: sudah ada di ${used.get(n)}.`);else used.set(n,"palet "+l.palet);});
+  });
+  const all=[...used.keys()].sort((a,b)=>a-b);
+  if(all.length){const miss=[];for(let n=1;n<=all[all.length-1];n++)if(!used.has(n))miss.push(n);
+    if(miss.length)info.push(`Nomor yang belum ada di palet mana pun untuk batch ini: ${compress(miss)}.`);}
+  return {errs:[...new Set(errs)],info};
+}
+function renderPreview(){
+  if(!$("pPreview"))return;
+  const pr=prodOf($("pItem").value),sat=pr?pr.satPal:"";
+  $("pCountTxt").textContent=DRAFT.length?DRAFT.length+" palet":"";
+  if(!DRAFT.length){$("pPreview").innerHTML=`<div class="info">Label sebelumnya sudah disimpan. <button class="btn sm pri" id="pNext">Siapkan palet berikutnya</button></div>`;$("pCheck").innerHTML="";
+    $("pNext").onclick=regenDraft;return;}
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#pPreview")){updateCheck();return;}
+  $("pPreview").innerHTML=`<div class="tw"><table class="t"><thead><tr><th style="width:70px">Palet</th><th>No Material</th><th style="width:90px">Jumlah</th></tr></thead><tbody>${
+    DRAFT.map((d,i)=>`<tr><td><input data-dp="${i}" value="${esc(d.palet)}" inputmode="numeric" style="padding:6px 8px"></td>
+      <td><input data-dm="${i}" value="${esc(d.mat)}" style="padding:6px 8px;font-family:var(--mono)"></td>
+      <td data-dj="${i}" class="mono">${(matNums(d.mat)||[]).length} ${esc(sat)}</td></tr>`).join("")}</tbody></table></div>`;
+  updateCheck();
+}
+function updateCheck(){
+  const pr=prodOf($("pItem").value),sat=pr?pr.satPal:"";
+  DRAFT.forEach((d,i)=>{const c=document.querySelector(`[data-dj="${i}"]`);if(c){const n=matNums(d.mat);c.textContent=n?`${n.length} ${sat}`:"salah";c.style.color=n?"":"var(--bad)";}});
+  const d=draftLabels();
+  if(!d.length){$("pCheck").innerHTML=`<div class="empty">Isi Item, Nomor Batch, dan Tanggal Produksi.</div>`;return;}
+  const c=checkDraft(d);
+  $("pCheck").innerHTML=(c.errs.length?`<div class="msg bad">${c.errs.map(esc).join("<br>")}</div>`:"")+(c.info.length?`<div class="msg wait">${c.info.map(esc).join("<br>")}</div>`:"");
+}
+$("pPreview").addEventListener("input",e=>{const t=e.target;
+  if(t.dataset.dp!=null)DRAFT[+t.dataset.dp].palet=t.value;
+  if(t.dataset.dm!=null)DRAFT[+t.dataset.dm].mat=t.value;
+  updateCheck();});
+$("pPreview").addEventListener("focusout",()=>setTimeout(()=>{if(!document.activeElement.closest||!document.activeElement.closest("#pPreview"))renderPreview();},0));
+$("pItem").addEventListener("change",()=>onItemChange(false));
+$("pProd").addEventListener("change",()=>{const pr=prodOf($("pItem").value);if(pr)$("pExp").value=addMonths($("pProd").value,pr.masa);updateCheck();});
+$("pBatch").addEventListener("change",suggestSeq);
+$("pBatch").addEventListener("input",updateCheck);
+["pCount","pPal","pMatStart","pPer"].forEach(id=>$(id).addEventListener("input",regenDraft));
+$("slr_pOleh").value=lsGet("slr_pOleh")||"";$("slr_pOleh").addEventListener("change",()=>lsSet("slr_pOleh",$("slr_pOleh").value));
+$("btnSave").addEventListener("click",async()=>{
+  const d=draftLabels();
+  if(!DRAFT.length){msg("msgProd","bad","Klik <b>Siapkan palet berikutnya</b> dulu.");return;}
+  if(!d.length){msg("msgProd","bad","Lengkapi Item, Nomor Batch, dan Tanggal Produksi.");return;}
+  const c=checkDraft(d);if(c.errs.length){msg("msgProd","bad","Belum bisa disimpan:<br>"+c.errs.map(esc).join("<br>"));return;}
+  const items=d.map(l=>({id:l.id,item:l.item,nama:l.nama,batch:l.batch,noPalet:l.palet,noMaterial:l.mat,matA:l.matA,matZ:l.matZ,jumlah:l.jumlah,satuan:l.satuan,
+    gudang:l.gudang,tglProduksi:l.prod,tglKadaluarsa:l.exp,noLot:l.lot,kodeMesin:l.mesin,waktuKemas:l.kemas,keterangan:l.ket,diinputOleh:l.oleh,qr:l.qr}));
+  const r=await act({action:"create",items},"msgProd");
+  if(!r.ok)return;
+  msg("msgProd","ok",`${d.length} label disimpan. Sudah masuk ke tabel <b>Cetak label</b> di bawah dan sudah tercentang, tinggal klik <b>Cetak terpilih</b>.`);
+  hSel.clear();d.forEach(l=>hSel.add(l.id));$("hFilter").value=d[0].batch;renderHistory();
+  const last=d[d.length-1];$("pPal").value=pad(+last.palet+1);$("pMatStart").value=(last.matZ||0)+1;DRAFT=[];renderPreview();
+});
+
+/* ---------- tabel cetak ---------- */
+const hSel=new Set();
+function histRows(){
+  const f=$("hFilter").value.trim().toUpperCase(),all=$("hShowAll").checked;
+  return [...S.pal.values()].filter(p=>(!f||String(p.batch).toUpperCase().includes(f))&&(all||p.cetak===0||hSel.has(p.id)))
+    .sort((a,b)=>b.tLabel-a.tLabel||String(a.batch).localeCompare(String(b.batch))||palNum(a)-palNum(b)||String(a.palet).localeCompare(String(b.palet))).slice(0,200);
+}
+function renderHistory(){
+  const rows=histRows();
+  $("prCount").textContent=hSel.size?hSel.size+" dipilih":"";
+  $("hBody").innerHTML=rows.length?rows.map(p=>`<tr data-hid="${esc(p.id)}"><td><input type="checkbox" data-h ${hSel.has(p.id)?"checked":""} style="width:20px;height:20px"></td>
+    <td><b>${esc(p.batch)}</b><br><span class="small">${esc(p.nama)}</span></td><td class="mono">${esc(p.palet)}</td>
+    <td><span class="mono">${esc(p.mat)}</span><br><span class="small">${esc(p.jumlah)} ${esc(p.satuan)}</span></td>
+    <td>${p.cetak?`<span class="qc Release">Sudah ${p.cetak}×</span>`:`<span class="qc Inkubasi">Belum</span>`}<br><span class="small">${esc(where(p))}</span></td>
+    <td>${p.status==="label"?`<button class="btn sm ghost" data-void>Batalkan</button>`:""}</td></tr>`).join("")
+    :`<tr><td colspan="6" class="empty">Tidak ada label yang belum dicetak. Centang "Tampilkan yang sudah dicetak" untuk cetak ulang.</td></tr>`;
+}
+$("hFilter").addEventListener("input",renderHistory);
+$("hShowAll").addEventListener("change",renderHistory);
+$("hAll").addEventListener("click",()=>{histRows().forEach(p=>hSel.add(p.id));renderHistory();});
+$("hNone").addEventListener("click",()=>{hSel.clear();renderHistory();});
+$("hBody").addEventListener("change",e=>{const c=e.target.closest("[data-h]");if(!c)return;const id=c.closest("[data-hid]").dataset.hid;c.checked?hSel.add(id):hSel.delete(id);$("prCount").textContent=hSel.size?hSel.size+" dipilih":"";});
+$("hPrint").addEventListener("click",async()=>{
+  const list=[...hSel].map(id=>S.pal.get(id)).filter(Boolean).sort((a,b)=>String(a.batch).localeCompare(String(b.batch))||palNum(a)-palNum(b)||String(a.palet).localeCompare(String(b.palet)));
+  if(!list.length){msg("msgProd","bad","Centang label yang mau dicetak dulu.");return;}
+  printLabels(list);
+  const ids=list.map(p=>p.id);hSel.clear();
+  await act({action:"printed",ids},"msgProd",true);
+  msg("msgProd","ok",`${ids.length} label dikirim ke printer.`);
+});
+$("hVoid").addEventListener("click",async()=>{
+  const sel=[...hSel].map(id=>S.pal.get(id)).filter(Boolean),can=sel.filter(p=>p.status==="label");
+  if(!sel.length){msg("msgProd","bad","Centang label yang mau dibatalkan dulu (atau tekan Pilih semua).");return;}
+  if(!can.length){msg("msgProd","bad","Label terpilih sudah diterima gudang, tidak bisa dibatalkan.");return;}
+  const al=prompt(`Batalkan ${can.length} label`+(sel.length>can.length?` (${sel.length-can.length} lainnya sudah diterima gudang, dilewati)`:"")+`?\nTulis alasan pembatalan:`,"");
+  if(al===null)return;
+  const r=await act({action:"voidBatch",ids:can.map(p=>p.id),alasan:al.trim()||"-"},"msgProd");
+  if(r.ok){hSel.clear();renderHistory();msg("msgProd","wait",esc(r.msg));}
+});
+$("hBody").addEventListener("click",async e=>{
+  const tr=e.target.closest("[data-hid]");if(!tr||!e.target.closest("[data-void]"))return;const p=S.pal.get(tr.dataset.hid);if(!p)return;
+  const cell=e.target.closest("td");
+  cell.innerHTML=`<input placeholder="Alasan" style="min-width:110px;padding:6px 8px;font-size:14px"> <button class="btn sm red" data-yes>OK</button>`;
+  cell.querySelector("[data-yes]").onclick=async()=>{const al=cell.querySelector("input").value.trim()||"-";hSel.delete(p.id);
+    const r=await act({action:"void",id:p.id,alasan:al},"msgProd");if(r.ok)msg("msgProd","wait",`Label ${esc(p.batch)} palet ${esc(p.palet)} dibatalkan.`);};
+});
+
+/* ---------- cetak label A4 x4 (tanpa kotak Inkubasi/Release/Reject) ---------- */
+function qrSvg(text){
+  if(!window.qrcode)return `<div style="font-size:3mm">QR gagal dimuat</div>`;
+  const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount();let d="";
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c} ${r}h1v1h-1z`;
+  return `<svg viewBox="-2 -2 ${n+4} ${n+4}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n+4}" height="${n+4}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+function labelHtml(p){
+  const f=(k,v)=>`<td class="f"><div class="k">${k}</div><div class="v">${esc(v||"-")}</div></td>`;
+  return `<table class="lab">
+    <colgroup><col style="width:56%"><col style="width:44%"></colgroup>
+    <tr style="height:15%"><td class="g" colspan="2">${esc(p.nama)}</td></tr>
+    <tr style="height:17%">${f("Item Code",p.item)}<td class="qr" rowspan="5">${qrSvg(p.qr||buildQR(p))}<span>${esc(p.batch)} · P${esc(p.palet)}</span></td></tr>
+    <tr style="height:17%">${f("Nomor Batch",p.batch)}</tr>
+    <tr style="height:17%">${f("Nomor Palet",p.palet)}</tr>
+    <tr style="height:17%">${f("Tanggal Produksi",ddmmyyyy(p.prod))}</tr>
+    <tr style="height:17%">${f("Tanggal Kadaluwarsa",ddmmyyyy(p.exp))}</tr>
+  </table>`;
+}
+/* =================== CETAK LABEL LOKASI (rak & lorong, bisa dipilih) =================== */
+const LB={gud:"SD18",jenis:"rak",sel:new Set()};
+const LB_PER_PAGE=2;   // jumlah label per halaman A4 (label 20 x 10 cm)
+function lbCandidates(){
+  const all=[...L.values()].filter(x=>x.ged===LB.gud&&(LB.jenis==="lorong"?x.lane:!x.lane));
+  if(LB.jenis==="lorong")return all.sort((a,b)=>a.code.localeCompare(b.code));
+  const rak=$("lbRak").value,k1=+$("lbK1").value||1,k2=+$("lbK2").value||999;
+  const lvs=[...document.querySelectorAll("#lbLv input:checked")].map(i=>i.value);
+  return all.filter(x=>(!rak||x.rak===rak)&&+x.kol>=k1&&+x.kol<=k2&&lvs.includes(x.lv))
+    .sort((a,b)=>+a.rak-+b.rak||LVORD.indexOf(b.lv)-LVORD.indexOf(a.lv)||+a.kol-+b.kol);
+}
+function lbSetup(){
+  const racks=[...new Set([...L.values()].filter(x=>x.ged===LB.gud&&!x.lane).map(x=>x.rak))].sort((a,b)=>+a-+b);
+  const cur=$("lbRak").value;
+  $("lbRak").innerHTML=`<option value="">Semua rak</option>`+racks.map(r=>`<option value="${r}">Rak ${r}</option>`).join("");
+  if(racks.includes(cur))$("lbRak").value=cur;
+  const lvs=[...new Set([...L.values()].filter(x=>x.ged===LB.gud&&!x.lane).map(x=>x.lv))].sort().reverse();
+  const old=new Set([...document.querySelectorAll("#lbLv input")].filter(i=>!i.checked).map(i=>i.value));
+  $("lbLv").innerHTML=`<span class="small" style="color:var(--muted)">Level:</span>`+lvs.map(v=>`<label><input type="checkbox" value="${v}" ${old.has(v)?"":"checked"}> ${v}</label>`).join("");
+  $("lbRakBox").hidden=LB.jenis!=="rak";
+  lbRender(true);
+}
+function lbRender(reset){
+  const c=lbCandidates();
+  if(reset==="all")LB.sel=new Set(c.map(x=>x.code));
+  else LB.sel=new Set([...LB.sel].filter(k=>c.some(x=>x.code===k)));
+  $("lbList").innerHTML=c.length?c.map(x=>`<label class="${LB.sel.has(x.code)?"on":""}"><input type="checkbox" data-lb="${x.code}" ${LB.sel.has(x.code)?"checked":""}>${x.code}</label>`).join("")
+    :`<div class="empty">Tidak ada lokasi sesuai saringan${LB.jenis==="lorong"?" (lorong belum ada di Master Lokasi)":""}.</div>`;
+  $("lbCount").textContent=LB.sel.size?LB.sel.size+" dipilih":"";
+  $("lbPrint").disabled=!LB.sel.size;$("lbPrint").textContent=LB.sel.size?`Cetak ${LB.sel.size} label`:"Cetak";
+}
+function lbSeg(id,key){$(id).addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;LB[key]=b.dataset.v;
+  document.querySelectorAll("#"+id+" button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("lbMsg").textContent="";lbSetup();});}
+lbSeg("lbGud","gud");lbSeg("lbJenis","jenis");
+["lbRak","lbK1","lbK2"].forEach(id=>$(id).addEventListener("change",()=>lbRender(true)));
+$("lbLv").addEventListener("change",()=>lbRender(true));
+$("lbList").addEventListener("change",e=>{const i=e.target.closest("[data-lb]");if(!i)return;
+  if(i.checked)LB.sel.add(i.dataset.lb);else LB.sel.delete(i.dataset.lb);i.parentElement.classList.toggle("on",i.checked);lbRender(false);});
+$("lbAll").addEventListener("click",()=>lbRender("all"));
+$("lbNone").addEventListener("click",()=>{LB.sel.clear();lbRender(false);});
+$("lbPrint").addEventListener("click",()=>{
+  const list=lbCandidates().filter(x=>LB.sel.has(x.code));if(!list.length)return;
+  if(!window.qrcode){$("lbMsg").textContent="Pembuat QR gagal dimuat. Cek internet, lalu buka ulang halaman.";return;}
+  $("pageCss").textContent="@page{size:A4 portrait;margin:0}";
+  let pg="";for(let i=0;i<list.length;i+=LB_PER_PAGE)pg+=`<div class="lbpage">${list.slice(i,i+LB_PER_PAGE).map(x=>`<div class="loclbl"><div class="c">${esc(x.code)}</div><div class="q">${qrSvg(x.code)}</div></div>`).join("")}</div>`;
+  $("printArea").innerHTML=pg;$("lbMsg").textContent=`${list.length} label siap dicetak (${Math.ceil(list.length/LB_PER_PAGE)} halaman A4).`;
+  setTimeout(()=>window.print(),400);
+});
+try{if(L.size)lbSetup();}catch(e){}
+function printLabels(list){
+  $("pageCss").textContent="@page{size:A4 portrait;margin:0}";
+  let pg="";for(let i=0;i<list.length;i+=4)pg+=`<div class="page">${list.slice(i,i+4).map(p=>`<div class="sheet">${labelHtml(p)}</div>`).join("")}</div>`;
+  $("printArea").innerHTML=pg;
+  setTimeout(()=>window.print(),400);
+}
+
+/* =================== ADMIN: QC (per nomor material) =================== */
+const qSel=new Map();          // id palet -> Set nomor material terpilih
+const QCC={Release:"cR",Inkubasi:"cI",Reject:"cX","On Hold":"cH"};
+function itemQC(p,n){
+  let s=p.qc==="Campur"?"Inkubasi":p.qc;
+  String(p.qcItem||"").split(";").forEach(part=>{const m=part.trim().match(/^([\w ]+)=(.+)$/);if(m){const a=matNums(m[2]);if(a&&a.includes(n))s=m[1].trim();}});
+  return s;
+}
+function renderQC(){
+  const b=$("qBatch").value.trim().toUpperCase();
+  for(const [id,set] of [...qSel]){const p=S.pal.get(id);if(!p){qSel.delete(id);continue;}[...set].forEach(n=>{if(!p.nums.includes(n))set.delete(n);});if(!set.size)qSel.delete(id);}
+  let total=0;qSel.forEach(s=>total+=s.size);
+  $("qSum").textContent=total?`${total} nomor material dari ${qSel.size} palet dipilih.`:"";
+  if(!b){$("qcList").innerHTML=`<div class="empty">Scan QR palet atau isi No Batch.</div>`;return;}
+  const list=[...S.pal.values()].filter(p=>String(p.batch).toUpperCase()===b).sort((x,y)=>palNum(x)-palNum(y)||String(x.palet).localeCompare(String(y.palet)));
+  $("qcList").innerHTML=list.length?list.map(p=>{
+    const set=qSel.get(p.id)||new Set(),allOn=p.nums.length>0&&set.size===p.nums.length;
+    return `<div class="card" data-qid="${esc(p.id)}">
+      <div class="row"><label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" data-qall ${allOn?"checked":""} style="width:22px;height:22px"><b>Palet ${esc(p.palet)}</b> <span class="small">${esc(where(p))}</span></label><span>${qcP(p)}</span></div>
+      <div class="chips">${p.nums.map(n=>`<button class="chip ${QCC[itemQC(p,n)]||"cI"}${set.has(n)?" on":""}" data-qn="${n}">${pad(n)}</button>`).join("")}</div></div>`;}).join("")
+    :`<div class="empty">Batch tidak ditemukan.</div>`;
+}
+$("qBatch").addEventListener("input",()=>{qSel.clear();renderQC();});
+$("qClear").addEventListener("click",()=>{$("qBatch").value="";qSel.clear();renderQC();msg("qcMsg","","");});
+$("qcList").addEventListener("change",e=>{const c=e.target.closest("[data-qall]");if(!c)return;
+  const id=c.closest("[data-qid]").dataset.qid,p=S.pal.get(id);if(!p)return;
+  if(c.checked)qSel.set(id,new Set(p.nums));else qSel.delete(id);renderQC();});
+$("qcList").addEventListener("click",e=>{const b=e.target.closest("[data-qn]");if(!b)return;
+  const id=b.closest("[data-qid]").dataset.qid,n=+b.dataset.qn,set=qSel.get(id)||new Set();
+  set.has(n)?set.delete(n):set.add(n);if(set.size)qSel.set(id,set);else qSel.delete(id);renderQC();});
+$("qAll").addEventListener("click",()=>{const bt=$("qBatch").value.trim().toUpperCase();if(!bt)return;
+  [...S.pal.values()].filter(p=>String(p.batch).toUpperCase()===bt).forEach(p=>qSel.set(p.id,new Set(p.nums)));renderQC();});
+$("qNone").addEventListener("click",()=>{qSel.clear();renderQC();});
+document.querySelectorAll("[data-qc]").forEach(b=>b.addEventListener("click",async()=>{
+  if(!qSel.size){msg("qcMsg","bad","Pilih palet atau nomor material dulu.");return;}
+  const st=b.dataset.qc;
+  const items=[...qSel].map(([id,set])=>{const p=S.pal.get(id);return {id,nums:p&&set.size>=p.nums.length?null:[...set].sort((x,y)=>x-y)};});
+  const partial=items.some(i=>i.nums);
+  if(st==="Reject"&&partial&&!confirm("Sebagian isi palet akan di-Reject dan dipisah menjadi palet baru (nomor berakhiran R). Lanjutkan?"))return;
+  const r=await act({action:"qc",items,status:st},"qcMsg");
+  if(r.ok){msg("qcMsg",/dipecah|harus dipindah/.test(r.msg)?"wait":"ok",esc(r.msg)+" Cap label fisik sesuai status ini.");qSel.clear();renderQC();}
+}));
+
+/* =================== CETAK DAFTAR MUAT (per shipment / per tanggal & jam) =================== */
+const todayISO=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
+const addDay=(iso)=>{const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+1);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
+const hariTgl=(iso)=>new Date(iso+"T12:00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const jamDari=(t)=>String(t||"").slice(11,16);
+$("kTgl").value=todayISO();
+let KEL={rows:[],title:"",body:""},KMODE="ship",SHIPS=[];
+function kRange(){
+  const t=$("kTgl").value,a=$("kDari").value||"00:00",b=$("kSampai").value||"23:59";
+  if(!t)return null;
+  const tb=b<a?addDay(t):t;               // lewat tengah malam (mis. 22:00 - 02:00)
+  return {dari:t+" "+a,sampai:tb+" "+b,judul:hariTgl(t)+", jam "+a+" – "+b+(tb!==t?" (hari berikutnya)":"")};
+}
+const sortKel=(rows)=>rows.slice().sort((x,y)=>String(x.batch).localeCompare(String(y.batch))||(x.matA||0)-(y.matA||0)||palNum(x)-palNum(y));
+function kTotals(rows){const m=new Map();rows.forEach(p=>{const u=p.satuan||"";m.set(u,(m.get(u)||0)+(Number(p.jumlah)||0));});
+  return [...m].map(([u,n])=>n.toLocaleString("id-ID")+(u?" "+esc(u):"")).join(" + ");}
+/** Tabel sederhana (mode tanggal & jam): Batch, Nomor Material, Quantity. */
+function kTable(rows){
+  return `<table><thead><tr><th class="n">No</th><th>Batch</th><th>Nomor Material</th><th class="n">Quantity</th></tr></thead><tbody>${
+    rows.map((p,i)=>`<tr><td class="n">${i+1}</td><td>${esc(p.batch)}</td><td>${esc(p.mat)}</td><td class="n">${esc(p.jumlah)} ${esc(p.satuan||"")}</td></tr>`).join("")
+  }</tbody><tfoot><tr><td colspan="3">Total ${rows.length} palet</td><td class="n">${kTotals(rows)}</td></tr></tfoot></table>`;
+}
+/** Laporan per shipment: kepala (Shipment/Lot/PO), ringkasan per produk, rincian per produk & batch, total, tanda tangan. */
+function shipReport(rows,sh){
+  const first=rows[0],last=rows[rows.length-1];
+  const tAw=first&&first.wKeluar||"",tAk=last&&last.wKeluar||"";
+  const tgl=tAw?hariTgl(tAw.slice(0,10))+", "+jamDari(tAw)+(tAk.slice(0,10)!==tAw.slice(0,10)?" – "+hariTgl(tAk.slice(0,10))+", ":" – ")+jamDari(tAk):"-";
+  const prods=new Map();rows.forEach(p=>{const k=p.item||"-";if(!prods.has(k))prods.set(k,{item:k,nama:p.nama,rows:[]});prods.get(k).rows.push(p);});
+  const P=[...prods.values()].sort((a,b)=>String(a.item).localeCompare(String(b.item)));
+  let no=0,det="";
+  P.forEach(pr=>{
+    det+=`<tr class="grp"><td colspan="4">${esc(pr.item)} — ${esc(pr.nama||"")}</td></tr>`;
+    sortKel(pr.rows).forEach(p=>{det+=`<tr><td class="n">${++no}</td><td>${esc(p.batch)}</td><td>${esc(p.mat)}</td><td class="n">${esc(p.jumlah)} ${esc(p.satuan||"")}</td></tr>`;});
+  });
+  return `<table class="info"><tr><td><span>Shipment No</span><b>${esc(sh.shipment||"-")}</b></td><td><span>Lot No</span><b>${esc(sh.lot||"-")}</b></td><td><span>PO No</span><b>${esc(sh.po||"-")}</b></td></tr>
+      <tr><td colspan="3"><span>Waktu muat</span><b>${esc(tgl)}</b></td></tr></table>
+    <h2>Rincian palet</h2>
+    <table><thead><tr><th class="n">No</th><th>Batch</th><th>Nomor Material</th><th class="n">Quantity</th></tr></thead><tbody>${det}</tbody>
+      <tfoot><tr><td colspan="3">Total ${rows.length} palet</td><td class="n">${kTotals(rows)}</td></tr></tfoot></table>
+    <table class="sig"><tr><td>Checker</td><td>Supervisor</td></tr><tr><td></td><td></td></tr></table>`;
+}
+async function loadShips(keep){
+  try{
+    const res=await fetch(apiUrl()+"?action=shipments&t="+Date.now(),{redirect:"follow"});const d=await res.json();
+    if(!d||!Array.isArray(d.list))throw new Error("Server belum diperbarui ke versi 3.8");
+    SHIPS=d.list;const cur=keep?$("kShip").value:"";
+    $("kShip").innerHTML=SHIPS.length?SHIPS.map(x=>`<option value="${esc(x.key)}">${esc(x.shipment||"-")} · PO ${esc(x.po||"-")} · Lot ${esc(x.lot||"-")} — ${x.palet} palet, ${esc(fmtTime(ts(x.akhir)))}</option>`).join("")
+      :`<option value="">Belum ada shipment</option>`;
+    if(cur&&SHIPS.some(x=>x.key===cur))$("kShip").value=cur;
+  }catch(e){$("kShip").innerHTML=`<option value="">Gagal memuat (${esc(e.message)})</option>`;SHIPS=[];}
+}
+$("kMode").addEventListener("click",e=>{const b=e.target.closest("[data-km]");if(!b)return;KMODE=b.dataset.km;
+  document.querySelectorAll("#kMode button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  $("kShipBox").hidden=KMODE!=="ship";$("kTimeBox").hidden=KMODE!=="time";$("kPrint").disabled=true;$("kResult").innerHTML="";$("kCount").textContent="";
+  if(KMODE==="ship")loadShips(true);});
+$("kShipReload").addEventListener("click",()=>loadShips(true));
+$("kShow").addEventListener("click",async()=>{
+  let url,ttl,sh=null;
+  if(KMODE==="ship"){const k=$("kShip").value;sh=SHIPS.find(x=>x.key===k);if(!sh){msg("kResult","bad","Pilih shipment dulu.");return;}
+    url="?action=keluar&ship="+encodeURIComponent(k);ttl="Daftar Muat";}
+  else{const r=kRange();if(!r){msg("kResult","bad","Pilih tanggal dulu.");return;}
+    url="?action=keluar&dari="+encodeURIComponent(r.dari)+"&sampai="+encodeURIComponent(r.sampai);ttl="Daftar Palet Keluar";sh={judul:r.judul};}
+  $("kShow").disabled=true;$("kPrint").disabled=true;msg("kResult","wait","Mengambil data…");
+  try{
+    const res=await fetch(apiUrl()+url+"&t="+Date.now(),{redirect:"follow"});const d=await res.json();
+    if(!d||d.ok===false||!Array.isArray(d.rows))throw new Error(d&&d.msg||"Server belum diperbarui ke versi 3.8");
+    const rows=d.rows.map(fromRow);
+    const body=KMODE==="ship"?shipReport(rows,sh):`<p class="sub">${esc(sh.judul)}</p>${kTable(sortKel(rows))}`;
+    KEL={rows,title:ttl,body};
+    $("kCount").textContent=rows.length+" palet";
+    $("kResult").innerHTML=rows.length?`<div class="rep" style="overflow-x:auto">${body}</div>`:`<div class="empty">Tidak ada palet keluar${sh.judul?" pada "+esc(sh.judul):""}.</div>`;
+    $("kPrint").disabled=!rows.length;
+  }catch(e){msg("kResult","bad","Gagal mengambil data: "+esc(e.message));$("kCount").textContent="";}
+  $("kShow").disabled=false;
+});
+["kTgl","kDari","kSampai","kShip"].forEach(id=>$(id).addEventListener("change",()=>{$("kPrint").disabled=true;}));
+$("kPrint").addEventListener("click",()=>{
+  if(!KEL.rows.length)return;
+  const css=$("pageCss"),old=css.textContent;
+  css.textContent="@page{size:A4 portrait;margin:12mm}";
+  $("printArea").innerHTML=`<div class="rep"><h1>${esc(KEL.title)}</h1>${KEL.body}</div>`;
+  const back=()=>{css.textContent=old;window.removeEventListener("afterprint",back);};
+  window.addEventListener("afterprint",back);
+  setTimeout(()=>window.print(),300);
+});
+/* =================== PENGATURAN =================== */
+$("btnReset").addEventListener("click",async()=>{
+  const btn=$("btnReset");
+  if(btn.dataset.sure!=="1"){btn.dataset.sure="1";btn.textContent="Yakin? Ketuk lagi untuk menghapus";return;}
+  btn.disabled=true;const r=await act({action:"reset"},null);
+  $("resetMsg").textContent=r&&r.msg?r.msg:"Gagal.";btn.disabled=false;btn.dataset.sure="";btn.textContent="Hapus data contoh";
+});
+$("setupSave").addEventListener("click",()=>{const v=$("setupUrl").value.trim();
+  if(!/^https:\/\/script\.google\.com\/.+\/exec/.test(v)){$("setupUrl").style.borderColor="var(--bad)";return;}
+  lsSet("slr_sd18api",v);$("setup").hidden=true;loadMaster().then(refresh);});
+$("btnChangeApi").addEventListener("click",()=>{$("setup").hidden=false;$("setupUrl").value=apiUrl();window.scrollTo(0,0);});
+$("btnReloadMaster").addEventListener("click",async()=>{$("busy").hidden=false;await loadMaster();await refresh();$("busy").hidden=true;});
+
+/* =================== tab =================== */
+function showTab(t){
+  document.querySelectorAll("nav.tabs [data-tab]").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===t?"true":"false"));
+  document.querySelectorAll("main > section").forEach(s=>s.hidden=s.id!=="tab-"+t);
+  if(t==="admin")$("apiInfo").innerHTML=apiUrl()?"Server: <b>"+esc(apiUrl().slice(0,70))+"…</b>":"Belum ada link server.";
+  if(t==="keluar"&&KMODE==="ship")loadShips(true);
+  lsSet("slr_sd18tab",t);window.scrollTo(0,0);
+}
+document.querySelectorAll("nav.tabs [data-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+$("segAdm").addEventListener("click",e=>{const b=e.target.closest("[data-adm]");if(!b)return;
+  document.querySelectorAll("#segAdm button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  ["prod","qc","set"].forEach(k=>$("adm-"+k).hidden=k!==b.dataset.adm);lsSet("slr_sd18adm",b.dataset.adm);});
+const t0=lsGet("slr_sd18tab");if(t0&&document.querySelector(`[data-tab="${t0}"]`))showTab(t0);
+const a0=lsGet("slr_sd18adm");if(a0){const b=document.querySelector(`[data-adm="${a0}"]`);if(b)b.click();}
+if(!$("pProd").value)$("pProd").value=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
+
+render();
+(async()=>{if(!apiUrl()){refresh();return;}await loadMaster();await refresh();})();
+setInterval(()=>{if(!document.hidden&&$("scanner").hidden)refresh();},15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
+})();
+</script>
+</body>
+</html>

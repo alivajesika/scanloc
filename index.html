@@ -334,20 +334,8 @@ nav.tabs button[aria-selected="true"] svg{color:var(--accent)}
     </div>
     <details class="sec fold"><summary><span>Riwayat keluar</span><span class="arr">▾</span></summary><div id="listOut"></div></details>
     <div class="sec" id="kSec"><h3><span>Cetak daftar muat (cocokkan dengan allocation sheet)</span><span id="kCount"></span></h3>
-      <div class="seg" id="kMode"><button data-km="ship" aria-pressed="true">Per shipment</button><button data-km="time" aria-pressed="false">Per tanggal &amp; jam</button></div>
-      <div id="kShipBox">
-        <label style="display:grid;gap:4px;font-size:12px;color:var(--muted)">Lot No (wajib)<input id="kLot" placeholder="L-YK34708UM1" autocomplete="off" autocapitalize="characters"></label>
-        <div class="form2" style="grid-template-columns:1fr auto;margin-top:8px"><label>Shipment<select id="kShip"><option value="">Isi Lot No dulu</option></select></label><button class="btn ghost" id="kShipReload">Muat ulang</button></div>
-        <p class="small" style="margin:6px 0 0">Isi cetakan: Shipment No, Lot No, PO No, ringkasan per produk, rincian per batch (Nomor Material, Quantity), total, dan kolom tanda tangan.</p>
-      </div>
-      <div id="kTimeBox" hidden>
-        <p class="small" style="margin:0 0 8px">Pilih tanggal dan jam muat. Semua palet yang dikonfirmasi keluar di rentang itu akan tampil: Batch, Nomor Material, Quantity.</p>
-        <div class="form3">
-          <label>Tanggal<input type="date" id="kTgl"></label>
-          <label>Dari jam<input type="time" id="kDari" value="00:00"></label>
-          <label>Sampai jam<input type="time" id="kSampai" value="23:59"></label>
-        </div>
-      </div>
+      <label style="display:grid;gap:4px;font-size:12px;color:var(--muted)">Lot No<input id="kLot" placeholder="L-YK34708UM1" autocomplete="off" autocapitalize="characters"></label>
+      <p class="small" style="margin:6px 0 0">Isi cetakan: Shipment No, Lot No, PO No, rincian per batch (Nomor Material, Quantity), total, dan kolom tanda tangan.</p>
       <div class="acts" style="margin:10px 0"><button class="btn pri" id="kShow">Tampilkan</button><button class="btn" id="kPrint" disabled>Cetak</button></div>
       <div id="kResult"></div>
     </div>
@@ -744,7 +732,8 @@ function render(){
       <div class="small">Pindahkan: di menu Simpan, scan palet ini lalu scan lokasi baru.</div></div>`;}).join("");
   const recent=[...D.stored].sort((a,b)=>b.tSimpan-a.tSimpan).slice(0,5);
   $("listStored").innerHTML=recent.length?recent.map(p=>`<div class="card"><div class="row"><span class="meta">${palTxt(p)}</span><span class="loc sm done">${esc(p.lokasi)}</span></div></div>`).join(""):`<div class="empty">Belum ada.</div>`;
-  $("listOut").innerHTML=S.out.length?S.out.map(p=>`<div class="card" data-oid="${esc(p.id)}"><div class="row"><span class="meta">${palTxt(p)}<br><span class="small">${fmtTime(p.tKeluar)} · ${p.jenisK==="Reject"||p.jenisK==="Repro"?`<b>Keluar ${esc(p.jenisK)}</b>${p.dokK?" · "+esc(p.dokK):""}`:p.ship.shipment?`<b>${esc(p.ship.shipment)}</b> · PO ${esc(p.ship.po||"-")}`:"tanpa shipment"}</span></span><span class="loc sm">${esc(p.lokasi||"-")}</span></div>
+  const OUTV=S.out.filter(p=>{const a=S.pal.get(p.id);return !a&&!OUTLOG.some(t=>t.undo&&t.id===p.id);});
+  $("listOut").innerHTML=OUTV.length?OUTV.map(p=>`<div class="card" data-oid="${esc(p.id)}"><div class="row"><span class="meta">${palTxt(p)}<br><span class="small">${fmtTime(p.tKeluar)} · ${p.jenisK==="Reject"||p.jenisK==="Repro"?`<b>Keluar ${esc(p.jenisK)}</b>${p.dokK?" · "+esc(p.dokK):""}`:p.ship.shipment?`<b>${esc(p.ship.shipment)}</b> · PO ${esc(p.ship.po||"-")}`:"tanpa shipment"}</span></span><span class="loc sm">${esc(p.lokasi||"-")}</span></div>
     </div>`).join(""):`<div class="empty">Belum ada palet keluar.</div>`;
   renderQ();renderInResult();if(OUTRES)renderOutRes();renderInRes();
   renderCari();renderMv();renderMap();renderHistory();renderQC();renderPreview();
@@ -1373,7 +1362,7 @@ $("btnOut2").addEventListener("click",()=>{
     hello:"Scan QR palet yang dimuat. 1 scan = 1 palet keluar.",onCode:scanOut2});});
 setJenis(JENIS);
 $("outLog").addEventListener("click",async e=>{const b=e.target.closest("[data-unout]");if(!b)return;const t=OUTLOG[+b.dataset.unout];if(!t||!t.ok||t.undo)return;
-  const r=await act({action:"unout",id:t.id},"outMsg2");if(r.ok){t.undo=true;renderOutLog();msg("outMsg2","ok",esc(r.msg));loadShips(true);}});
+  const r=await act({action:"unout",id:t.id},"outMsg2");if(r.ok){OUTLOG.splice(OUTLOG.indexOf(t),1);renderOutLog();msg("outMsg2","ok",esc(r.msg));loadShips(true);}});
 
 /* =================== ADMIN: PRODUKSI =================== */
 const prodOf=(item)=>M.produk.find(p=>p.item===item);
@@ -1638,23 +1627,10 @@ const todayISO=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth
 const addDay=(iso)=>{const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+1);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
 const hariTgl=(iso)=>new Date(iso+"T12:00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 const jamDari=(t)=>String(t||"").slice(11,16);
-$("kTgl").value=todayISO();
-let KEL={rows:[],title:"",body:""},KMODE="ship",SHIPS=[];
-function kRange(){
-  const t=$("kTgl").value,a=$("kDari").value||"00:00",b=$("kSampai").value||"23:59";
-  if(!t)return null;
-  const tb=b<a?addDay(t):t;               // lewat tengah malam (mis. 22:00 - 02:00)
-  return {dari:t+" "+a,sampai:tb+" "+b,judul:hariTgl(t)+", jam "+a+" – "+b+(tb!==t?" (hari berikutnya)":"")};
-}
+let KEL={rows:[],title:"",body:""},KMODE="ship";
 const sortKel=(rows)=>rows.slice().sort((x,y)=>String(x.batch).localeCompare(String(y.batch))||(x.matA||0)-(y.matA||0)||palNum(x)-palNum(y));
 function kTotals(rows){const m=new Map();rows.forEach(p=>{const u=p.satuan||"";m.set(u,(m.get(u)||0)+(Number(p.jumlah)||0));});
   return [...m].map(([u,n])=>n.toLocaleString("id-ID")+(u?" "+esc(u):"")).join(" + ");}
-/** Tabel sederhana (mode tanggal & jam): Batch, Nomor Material, Quantity. */
-function kTable(rows){
-  return `<table><thead><tr><th class="n">No</th><th>Batch</th><th>Nomor Material</th><th class="n">Quantity</th></tr></thead><tbody>${
-    rows.map((p,i)=>`<tr><td class="n">${i+1}</td><td>${esc(p.batch)}</td><td>${esc(p.mat)}</td><td class="n">${esc(p.jumlah)} ${esc(p.satuan||"")}</td></tr>`).join("")
-  }</tbody><tfoot><tr><td colspan="3">Total ${rows.length} palet</td><td class="n">${kTotals(rows)}</td></tr></tfoot></table>`;
-}
 /** Laporan per shipment: kepala (Shipment/Lot/PO), ringkasan per produk, rincian per produk & batch, total, tanda tangan. */
 function shipReport(rows,sh){
   const first=rows[0],last=rows[rows.length-1];
@@ -1674,47 +1650,36 @@ function shipReport(rows,sh){
       <tfoot><tr><td colspan="3">Total ${rows.length} palet</td><td class="n">${kTotals(rows)}</td></tr></tfoot></table>
     <table class="sig"><tr><td>Checker</td><td>Supervisor</td></tr><tr><td></td><td></td></tr></table>`;
 }
-async function loadShips(keep){
-  try{
-    const res=await fetch(apiUrl()+"?action=shipments&t="+Date.now(),{redirect:"follow"});const d=await res.json();
-    if(!d||!Array.isArray(d.list))throw new Error("Server belum diperbarui ke versi 3.8");
-    SHIPS=d.list;fillShips();
-  }catch(e){$("kShip").innerHTML=`<option value="">Gagal memuat (${esc(e.message)})</option>`;SHIPS=[];}
-}
-function fillShips(){
-  const q=$("kLot").value.trim().toUpperCase(),cur=$("kShip").value;
-  if(!q){$("kShip").innerHTML=`<option value="">Isi Lot No dulu</option>`;return;}
-  const list=SHIPS.filter(x=>String(x.lot||"").toUpperCase().includes(q));
-  $("kShip").innerHTML=list.length?list.map(x=>`<option value="${esc(x.key)}">${esc(x.shipment||"-")} · PO ${esc(x.po||"-")} · Lot ${esc(x.lot||"-")} — ${x.palet} palet, ${esc(fmtTime(ts(x.akhir)))}</option>`).join(""):`<option value="">Lot No tidak ditemukan</option>`;
-  if(list.some(x=>x.key===cur))$("kShip").value=cur;
-}
-$("kLot").addEventListener("input",()=>{fillShips();$("kPrint").disabled=true;});
-$("kMode").addEventListener("click",e=>{const b=e.target.closest("[data-km]");if(!b)return;KMODE=b.dataset.km;
-  document.querySelectorAll("#kMode button").forEach(x=>x.setAttribute("aria-pressed",x===b));
-  $("kShipBox").hidden=KMODE!=="ship";$("kTimeBox").hidden=KMODE!=="time";$("kPrint").disabled=true;$("kResult").innerHTML="";$("kCount").textContent="";
-  if(KMODE==="ship")loadShips(true);});
-$("kShipReload").addEventListener("click",()=>loadShips(true));
+/* Daftar muat cukup dengan Lot No: semua shipment dengan Lot No itu digabung otomatis. */
+function loadShips(){}   // dipanggil di beberapa tempat lama; tidak perlu memuat apa-apa lagi
+$("kLot").addEventListener("input",()=>{$("kPrint").disabled=true;});
+$("kLot").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("kShow").click();}});
 $("kShow").addEventListener("click",async()=>{
-  let url,ttl,sh=null;
-  if(KMODE==="ship"){if(!$("kLot").value.trim()){msg("kResult","bad","Isi Lot No dulu.");return;}
-    const k=$("kShip").value;sh=SHIPS.find(x=>x.key===k);if(!sh){msg("kResult","bad","Pilih shipment dulu.");return;}
-    url="?action=keluar&ship="+encodeURIComponent(k);ttl="Daftar Muat";}
-  else{const r=kRange();if(!r){msg("kResult","bad","Pilih tanggal dulu.");return;}
-    url="?action=keluar&dari="+encodeURIComponent(r.dari)+"&sampai="+encodeURIComponent(r.sampai);ttl="Daftar Palet Keluar";sh={judul:r.judul};}
+  const lot=$("kLot").value.trim().toUpperCase();
+  if(!lot){msg("kResult","bad","Isi Lot No dulu.");return;}
   $("kShow").disabled=true;$("kPrint").disabled=true;msg("kResult","wait","Mengambil data…");
   try{
-    const res=await fetch(apiUrl()+url+"&t="+Date.now(),{redirect:"follow"});const d=await res.json();
-    if(!d||d.ok===false||!Array.isArray(d.rows))throw new Error(d&&d.msg||"Server belum diperbarui ke versi 3.8");
-    const rows=d.rows.map(fromRow);
-    const body=KMODE==="ship"?shipReport(rows,sh):`<p class="sub">${esc(sh.judul)}</p>${kTable(sortKel(rows))}`;
-    KEL={rows,title:ttl,body};
+    const r0=await fetch(apiUrl()+"?action=shipments&t="+Date.now(),{redirect:"follow"});const d0=await r0.json();
+    if(!d0||!Array.isArray(d0.list))throw new Error("Server belum diperbarui ke versi 3.8");
+    const ships=d0.list.filter(x=>String(x.lot||"").trim().toUpperCase()===lot);
+    if(!ships.length){msg("kResult","bad",`Lot No ${esc(lot)} tidak ditemukan di data keluar.`);$("kCount").textContent="";$("kShow").disabled=false;return;}
+    let rows=[];
+    for(const s of ships){
+      const res=await fetch(apiUrl()+"?action=keluar&ship="+encodeURIComponent(s.key)+"&t="+Date.now(),{redirect:"follow"});const d=await res.json();
+      if(!d||d.ok===false||!Array.isArray(d.rows))throw new Error(d&&d.msg||"Server belum diperbarui ke versi 3.8");
+      rows=rows.concat(d.rows.map(fromRow));
+    }
+    rows.sort((a,b)=>String(a.wKeluar).localeCompare(String(b.wKeluar)));
+    const uniq=(k)=>[...new Set(ships.map(s=>s[k]).filter(Boolean))].join(", ");
+    const sh={shipment:uniq("shipment"),lot:ships[0].lot,po:uniq("po")};
+    const body=shipReport(rows,sh);
+    KEL={rows,title:"Daftar Muat",body};
     $("kCount").textContent=rows.length+" palet";
-    $("kResult").innerHTML=rows.length?`<div class="rep" style="overflow-x:auto">${body}</div>`:`<div class="empty">Tidak ada palet keluar${sh.judul?" pada "+esc(sh.judul):""}.</div>`;
+    $("kResult").innerHTML=rows.length?`<div class="rep" style="overflow-x:auto">${body}</div>`:`<div class="empty">Tidak ada palet keluar untuk Lot No ${esc(lot)}.</div>`;
     $("kPrint").disabled=!rows.length;
   }catch(e){msg("kResult","bad","Gagal mengambil data: "+esc(e.message));$("kCount").textContent="";}
   $("kShow").disabled=false;
 });
-["kTgl","kDari","kSampai","kShip"].forEach(id=>$(id).addEventListener("change",()=>{$("kPrint").disabled=true;}));
 $("kPrint").addEventListener("click",()=>{
   if(!KEL.rows.length)return;
   const css=$("pageCss"),old=css.textContent;
@@ -1742,7 +1707,6 @@ function showTab(t){
   document.querySelectorAll("nav.tabs [data-tab]").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===t?"true":"false"));
   document.querySelectorAll("main > section").forEach(s=>s.hidden=s.id!=="tab-"+t);
   if(t==="admin")$("apiInfo").innerHTML=apiUrl()?"Server: <b>"+esc(apiUrl().slice(0,70))+"…</b>":"Belum ada link server.";
-  if(t==="keluar"&&KMODE==="ship")loadShips(true);
   lsSet("slr_sd18tab",t);window.scrollTo(0,0);
 }
 document.querySelectorAll("nav.tabs [data-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));

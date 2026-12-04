@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap">
 <script>
 /* GANTI link di bawah dengan link Web App Google Apps Script Anda (berakhiran /exec). */
-const API_URL = "https://script.google.com/macros/s/AKfycbxnjaOQ1a9Fl4e7oZP7AjmfKA8PLAdgZA4btpBwP0un8W8qlKoVy6raqrAxauq44ELm/exec";   // ISI dengan link /exec dari Apps Script spreadsheet "ScanLoc Ringkas (uji coba)". Kosong = diminta saat web dibuka.
+const API_URL = "https://script.google.com/macros/s/AKfycbx05mUw5O13_Kf8VxhQiwr4V09-rb9iAH9hiCW0X7Zzl1eccT7EYN3cOQxqApZd_dzyKg/exec";   
 </script>
 <style>
 :root{
@@ -70,6 +70,8 @@ input,select,textarea{font:500 16px var(--ui);color:var(--ink);background:var(--
 .msg.wait{background:var(--wait-bg);color:var(--ink)} .msg.find{background:var(--find-bg);color:var(--find)}
 .sec{margin-top:22px}
 .sec h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+details.fold>summary::-webkit-details-marker{display:none}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;margin-bottom:10px}
 .row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
 .meta{font-size:15px;color:var(--muted)} .meta b{color:var(--ink);font-weight:700}
@@ -267,10 +269,9 @@ nav.tabs button[aria-selected="true"] svg{color:var(--accent)}
   <!-- SIMPAN (1 scan palet + 1 scan lokasi = 1 transaksi) -->
   <section id="tab-masuk">
     <h2>Simpan / Pindah palet</h2>
-    <p class="hint"><b>1)</b> Scan QR palet &nbsp; <b>2)</b> Scan label lokasi (rak atau lorong). Langsung tersimpan. Palet baru otomatis diterima, palet yang sudah di rak otomatis dipindah.</p>
     <button class="big" id="btnPut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>Mulai scan</button>
     <div id="putMsg"></div>
-    <div class="sec"><h3><span>Transaksi terakhir</span><span id="cntPut">0</span></h3><div id="putLog"><div class="empty">Belum ada transaksi.</div></div></div>
+    <details class="sec fold"><summary><span>Transaksi terakhir (klik untuk menampilkan)</span><span id="cntPut">0</span></summary><div id="putLog"><div class="empty">Belum ada transaksi.</div></div></details>
     <div class="sec" id="secMis" hidden><h3><span>Perlu dipindahkan (status QC berubah)</span><span id="cntMis">0</span></h3><div id="listMis"></div></div>
   </section>
   <!-- MASUK -->
@@ -299,13 +300,10 @@ nav.tabs button[aria-selected="true"] svg{color:var(--accent)}
 
   <!-- KELUAR -->
   <section id="tab-keluar" hidden>
-    <h2>Barang keluar</h2>
-    <p class="hint">Pilih <b>jenis keluar</b>, lalu scan QR palet. <b>1 scan = 1 palet keluar</b>, langsung tercatat.</p>
-    <div class="small"><b>Jenis keluar</b></div>
     <div class="seg" id="segJenis"><button data-j="Shipment" aria-pressed="true">Shipment</button><button data-j="Reject" aria-pressed="false">Reject</button><button data-j="Repro" aria-pressed="false">Repro</button></div>
     <div class="shipbox" id="rjBox" hidden>
       <div class="small" id="rjTxt"></div>
-      <label>No dokumen (opsional)<input id="sDok" placeholder="mis. no BA / no form" autocomplete="off" autocapitalize="characters"></label>
+      <label><span id="dokLbl">Nomor BAP</span><input id="sDok" placeholder="Nomor BAP" autocomplete="off" autocapitalize="characters"></label>
     </div>
     <div class="shipbox" id="shipBox">
       <div class="small"><b>Data shipment</b> (sesuai allocation sheet). Semua palet yang dikonfirmasi keluar dicatat ke shipment ini.</div>
@@ -332,11 +330,12 @@ nav.tabs button[aria-selected="true"] svg{color:var(--accent)}
       <div class="acts" style="margin-top:10px"><button class="btn pick" id="btnMapOut" disabled>Lihat di peta</button><button class="btn pri" id="btnConfirmOut" disabled>Konfirmasi keluar</button><button class="btn ghost" id="btnClearOut" disabled>Kosongkan</button></div>
     </div>
     </div>
-    <div class="sec"><h3><span>Riwayat keluar</span></h3><div id="listOut"></div></div>
-    <div class="sec"><h3><span>Cetak daftar muat (cocokkan dengan allocation sheet)</span><span id="kCount"></span></h3>
+    <details class="sec fold"><summary><span>Riwayat keluar (klik untuk menampilkan)</span></summary><div id="listOut"></div></details>
+    <div class="sec" id="kSec"><h3><span>Cetak daftar muat (cocokkan dengan allocation sheet)</span><span id="kCount"></span></h3>
       <div class="seg" id="kMode"><button data-km="ship" aria-pressed="true">Per shipment</button><button data-km="time" aria-pressed="false">Per tanggal &amp; jam</button></div>
       <div id="kShipBox">
-        <div class="form2" style="grid-template-columns:1fr auto;margin-top:0"><label>Shipment<select id="kShip"><option value="">Memuat…</option></select></label><button class="btn ghost" id="kShipReload">Muat ulang</button></div>
+        <label style="display:grid;gap:4px;font-size:12px;color:var(--muted)">Lot No (wajib)<input id="kLot" placeholder="L-YK34708UM1" autocomplete="off" autocapitalize="characters"></label>
+        <div class="form2" style="grid-template-columns:1fr auto;margin-top:8px"><label>Shipment<select id="kShip"><option value="">Isi Lot No dulu</option></select></label><button class="btn ghost" id="kShipReload">Muat ulang</button></div>
         <p class="small" style="margin:6px 0 0">Isi cetakan: Shipment No, Lot No, PO No, ringkasan per produk, rincian per batch (Nomor Material, Quantity), total, dan kolom tanda tangan.</p>
       </div>
       <div id="kTimeBox" hidden>
@@ -363,10 +362,10 @@ nav.tabs button[aria-selected="true"] svg{color:var(--accent)}
       <button class="btn" id="cRakGo">Lihat isi</button>
     </div>
     <div id="infoBox"></div>
-    <div class="or">atau cari batch manual</div>
-    <div class="form2">
+    <div class="or">atau cari lokasi batch</div>
+    <div class="form2" style="grid-template-columns:1fr auto auto">
       <label>No Batch<input id="cBatch" placeholder="BOLF382041" autocomplete="off" autocapitalize="characters"></label>
-      <label>No Material (opsional)<input id="cMat" placeholder="01-14 atau 07" autocomplete="off"></label>
+      <button class="btn pri" id="cLihat">Lihat lokasi</button>
       <button class="btn ghost" id="cClear">Hapus</button>
     </div>
     <div id="cariMsg"></div>
@@ -448,22 +447,6 @@ nav.tabs button[aria-selected="true"] svg{color:var(--accent)}
       <h2>Pengaturan</h2>
       <div class="info" id="apiInfo"></div>
       <div class="acts" style="margin-top:10px"><button class="btn" id="btnChangeApi">Ganti link server</button><button class="btn" id="btnReloadMaster">Muat ulang master data</button></div>
-      <div class="sec"><h3><span>Aturan pemindahan rak</span></h3>
-        <div class="info"><ul>
-          <li><b>Rak Reject</b>: hanya palet berstatus Reject. Palet Reject tidak boleh diletakkan di rak lain.</li>
-          <li><b>Keluar dari rak Reject</b>: hanya setelah status QC diubah (Release / Inkubasi / On Hold) lewat Admin &gt; QC. Setelah itu muncul di daftar "Perlu dipindahkan".</li>
-          <li><b>Area pre-loading SD18</b>: Rak 11, Rak 12, dan <b>Rak 01 kolom 01–18</b>. Rak 01 kolom 19–23 tetap area Fast.</li>
-          <li><b>Rak Preloading</b>: hanya palet Release (semua isi Release). Palet Inkubasi / On Hold / Campur tidak boleh.</li>
-          <li><b>Rekomendasi lokasi</b> dimulai dari rak terdekat loading gate: SD17 dari Rak 01, SD18 dari Rak 08 (lalu 07, 06, … 01). Di tiap rak: kolom 01 dan level A dulu.</li>
-          <li><b>Palet Inkubasi</b> disimpan di area sesuai kategori produk: Slow (SD17) atau Fast (SD18).</li>
-          <li><b>Palet On Hold</b>: belum boleh keluar (harus diubah ke Release dulu). Boleh disimpan di rak Simpan atau lorong, dan tampil <b>orange</b> di peta.</li>
-          <li><b>Preloading ke rak Simpan</b>: boleh (dikembalikan). Kalau status QC palet di preloading berubah bukan Release, wajib dikembalikan ke rak Simpan.</li>
-          <li><b>Reject ke Preloading</b>: tidak bisa langsung. Ubah QC ke Release dulu.</li>
-          <li><b>Rak Inkubasi</b> (khusus SD18): untuk palet yang belum Release. Palet Reject tetap harus di rak reject.</li>
-          <li><b>Lorong</b> (FG17-L01 s/d FG18-L08): 1 lorong = 1 kode, boleh berisi banyak palet dan banyak produk tanpa batas. Boleh untuk status Release / Inkubasi / On Hold / Campur, <b>tidak untuk Reject</b>. Di menu Simpan: scan palet, lalu scan label lorong. Label lorong dicetak di bagian <b>Cetak label lokasi</b> (pilih Lorong).</li>
-          <li><b>Gedung</b>: bebas. Palet produk SD17 yang disimpan di SD18 (atau sebaliknya) diberi tanda <b>Overstock</b> biru-hijau. <b>Pengecualian</b>: palet di rak <b>Inkubasi</b> atau <b>Reject</b> tidak dihitung overstock.</li>
-        </ul></div>
-      </div>
       <div class="sec"><h3><span>Cetak label lokasi (rak &amp; lorong)</span><span id="lbCount"></span></h3>
         <p class="small" style="margin:0 0 8px">Pilih gedung, jenis, lalu saring rak / level / kolom. Centang label yang mau dicetak (atau Pilih semua). Ukuran label 20 × 10 cm, 2 label per halaman A4, dengan garis potong tipis.</p>
         <div class="seg" id="lbGud" style="margin:0 0 8px"><button data-v="SD17" aria-pressed="false">SD17</button><button data-v="SD18" aria-pressed="true">SD18</button></div>
@@ -763,7 +746,7 @@ function render(){
   const recent=[...D.stored].sort((a,b)=>b.tSimpan-a.tSimpan).slice(0,5);
   $("listStored").innerHTML=recent.length?recent.map(p=>`<div class="card"><div class="row"><span class="meta">${palTxt(p)}</span><span class="loc sm done">${esc(p.lokasi)}</span></div></div>`).join(""):`<div class="empty">Belum ada.</div>`;
   $("listOut").innerHTML=S.out.length?S.out.map(p=>`<div class="card" data-oid="${esc(p.id)}"><div class="row"><span class="meta">${palTxt(p)}<br><span class="small">${fmtTime(p.tKeluar)} · ${p.jenisK==="Reject"||p.jenisK==="Repro"?`<b>Keluar ${esc(p.jenisK)}</b>${p.dokK?" · "+esc(p.dokK):""}`:p.ship.shipment?`<b>${esc(p.ship.shipment)}</b> · PO ${esc(p.ship.po||"-")}`:"tanpa shipment"}</span></span><span class="loc sm">${esc(p.lokasi||"-")}</span></div>
-    ${p.jenisK==="Reject"||p.jenisK==="Repro"?"":`<div class="acts" style="margin-top:6px"><button class="btn sm ghost" data-reship>Pindah ke shipment yang sedang diisi</button></div>`}</div>`).join(""):`<div class="empty">Belum ada palet keluar.</div>`;
+    </div>`).join(""):`<div class="empty">Belum ada palet keluar.</div>`;
   renderQ();renderInResult();if(OUTRES)renderOutRes();renderInRes();
   renderCari();renderMv();renderMap();renderHistory();renderQC();renderPreview();
 }
@@ -830,16 +813,19 @@ $("btnConfirmOut").addEventListener("click",confirmOut);
 function renderCari(){
   const b=$("cBatch").value.trim();S.cari=new Set();
   if(!b){$("cariList").innerHTML="";msg("cariMsg","","");return;}
-  const res=findPal(b,$("cMat").value);res.forEach(p=>{if(p.lokasi)S.cari.add(p.lokasi);});
-  if(!res.length){msg("cariMsg","bad","TIDAK DITEMUKAN. Cek lagi No Batch dan No Material.");$("cariList").innerHTML="";return;}
-  const inRak=res.filter(p=>p.status==="simpan");
-  msg("cariMsg","find",res.length===1?(inRak.length?`Ada di <span class="loc sm find">${esc(res[0].lokasi)}</span>`:esc(where(res[0]))):`${res.length} palet ditemukan, ${inRak.length} di rak. Urut FIFO.`);
-  const addable=inRak.filter(p=>!Q.mv.includes(p.id));
-  $("cariList").innerHTML=res.map((p,i)=>`<div class="card" data-cid="${esc(p.id)}"><div class="row"><span class="meta"><span class="num">${i+1}.</span> ${palTxt(p)}<br><span class="small">${esc(p.nama)} · produksi ${fmtDate(p.prod)}</span></span><span>${qcP(p)}</span></div>
-    <div class="row">${p.status==="simpan"?`<span class="loc sm find">${esc(p.lokasi)}</span>`:`<span class="small">${esc(where(p))}</span>`}</div></div>`).join("");
+  const res=findPal(b,"");res.forEach(p=>{if(p.status==="simpan"&&p.lokasi)S.cari.add(p.lokasi);});
+  if(!res.length){msg("cariMsg","bad","TIDAK DITEMUKAN. Cek lagi No Batch.");$("cariList").innerHTML="";return;}
+  const inRak=res.filter(p=>p.status==="simpan"),lain=res.length-inRak.length;
+  msg("cariMsg","find",`${esc(b.toUpperCase())}: ${res.length} palet · ${inRak.length} di rak`+(lain?` · ${lain} belum diletakkan`:""));
+  $("cariList").innerHTML=inRak.length?`<div class="chips">${[...inRak].sort((a,c)=>a.lokasi.localeCompare(c.lokasi)).map(p=>`<span class="loc sm find">${esc(p.lokasi)}<span class="small" style="margin-left:6px;color:inherit">P${esc(p.palet)}</span></span>`).join("")}</div>`:"";
 }
-["cBatch","cMat"].forEach(id=>$(id).addEventListener("input",()=>{renderCari();renderMap();}));
-$("cClear").addEventListener("click",()=>{$("cBatch").value="";$("cMat").value="";renderCari();renderMap();});
+$("cBatch").addEventListener("input",()=>{renderCari();renderMap();});
+$("cClear").addEventListener("click",()=>{$("cBatch").value="";renderCari();renderMap();});
+$("cLihat").addEventListener("click",()=>{
+  if(!$("cBatch").value.trim()){msg("cariMsg","bad","Isi No Batch dulu.");return;}
+  renderCari();const c=[...S.cari];if(!c.length)return;
+  const x=L.get(c[0]);goMap(x?x.ged:null);
+});
 /** Pindah lokasi lewat scan label rak (dipakai menu Cari dan daftar Perlu dipindahkan). */
 function startMove(id,el){
   const p=S.pal.get(id);if(!p)return;
@@ -853,7 +839,7 @@ function startMove(id,el){
 }
 $("cariList").addEventListener("click",e=>{
   if(e.target.closest("[data-mvall]")){
-    findPal($("cBatch").value.trim(),$("cMat").value).filter(p=>p.status==="simpan"&&!Q.mv.includes(p.id)).forEach(p=>Q.mv.push(p.id));
+    findPal($("cBatch").value.trim(),"").filter(p=>p.status==="simpan"&&!Q.mv.includes(p.id)).forEach(p=>Q.mv.push(p.id));
     saveQ();renderMv();renderCari();return;}
   const card=e.target.closest("[data-cid]");if(!card)return;
   if(e.target.closest("[data-mvadd]")){const id=card.dataset.cid;if(!Q.mv.includes(id))Q.mv.push(id);saveQ();renderMv();renderCari();return;}
@@ -1213,6 +1199,8 @@ function shipNow(){return JENIS==="Shipment"?{jenis:"Shipment",shipment:$("sNo")
 function setJenis(j){JENIS=j;lsSet("slr_jenis",j);
   document.querySelectorAll("#segJenis button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.j===j?"true":"false"));
   $("shipBox").hidden=j!=="Shipment";$("rjBox").hidden=j==="Shipment";
+  $("dokLbl").textContent=j==="Repro"?"Nomor BBK":"Nomor BAP";$("sDok").placeholder=j==="Repro"?"Nomor BBK":"Nomor BAP";
+  $("kSec").hidden=j!=="Shipment";
   $("rjTxt").innerHTML=j==="Reject"?"<b>Keluar Reject</b>: khusus palet status <b>Reject</b> yang ada di rak reject. Bersifat <b>final</b>, tidak bisa dibatalkan.":
     "<b>Keluar Repro</b> (kembali ke produksi untuk diproses ulang): khusus palet status <b>Reject</b> yang ada di rak reject. Bersifat <b>final</b>, tidak bisa dibatalkan.";
   $("btnOut2").lastChild.textContent=j==="Shipment"?"Mulai scan keluar":"Mulai scan keluar "+j;}
@@ -1264,7 +1252,7 @@ function palInfoHtml(p){
     ${kv("Tanggal Produksi",ddmmyyyy(p.prod))}${kv("Tanggal Kadaluwarsa",ddmmyyyy(p.exp))}
     ${kv("No Lot",p.lot)}${kv("Kode Mesin",p.mesin)}${kv("Waktu Pengisian",p.kemas)}${kv("Keterangan",p.ket)}${kv("Diinput oleh",p.oleh)}
     ${kv("Label dibuat",jam(p.tLabel))}${kv("Diterima gudang",jam(p.tMasuk))}${kv("Disimpan",jam(p.tSimpan))}
-    ${p.status==="keluar"?kv("Keluar",jam(p.tKeluar))+(p.jenisK==="Reject"||p.jenisK==="Repro"?kv("Jenis keluar",p.jenisK)+kv("No dokumen",p.dokK):kv("Shipment / Lot / PO",[p.ship.shipment,p.ship.lot,p.ship.po].filter(Boolean).join(" / "))):""}
+    ${p.status==="keluar"?kv("Keluar",jam(p.tKeluar))+(p.jenisK==="Reject"||p.jenisK==="Repro"?kv("Jenis keluar",p.jenisK)+kv(p.jenisK==="Repro"?"Nomor BBK":"Nomor BAP",p.dokK):kv("Shipment / Lot / PO",[p.ship.shipment,p.ship.lot,p.ship.po].filter(Boolean).join(" / "))):""}
     ${p.status==="batal"?kv("Alasan batal",p.alasan):""}</table></div>`;
 }
 function rakInfoHtml(code){
@@ -1691,12 +1679,17 @@ async function loadShips(keep){
   try{
     const res=await fetch(apiUrl()+"?action=shipments&t="+Date.now(),{redirect:"follow"});const d=await res.json();
     if(!d||!Array.isArray(d.list))throw new Error("Server belum diperbarui ke versi 3.8");
-    SHIPS=d.list;const cur=keep?$("kShip").value:"";
-    $("kShip").innerHTML=SHIPS.length?SHIPS.map(x=>`<option value="${esc(x.key)}">${esc(x.shipment||"-")} · PO ${esc(x.po||"-")} · Lot ${esc(x.lot||"-")} — ${x.palet} palet, ${esc(fmtTime(ts(x.akhir)))}</option>`).join("")
-      :`<option value="">Belum ada shipment</option>`;
-    if(cur&&SHIPS.some(x=>x.key===cur))$("kShip").value=cur;
+    SHIPS=d.list;fillShips();
   }catch(e){$("kShip").innerHTML=`<option value="">Gagal memuat (${esc(e.message)})</option>`;SHIPS=[];}
 }
+function fillShips(){
+  const q=$("kLot").value.trim().toUpperCase(),cur=$("kShip").value;
+  if(!q){$("kShip").innerHTML=`<option value="">Isi Lot No dulu</option>`;return;}
+  const list=SHIPS.filter(x=>String(x.lot||"").toUpperCase().includes(q));
+  $("kShip").innerHTML=list.length?list.map(x=>`<option value="${esc(x.key)}">${esc(x.shipment||"-")} · PO ${esc(x.po||"-")} · Lot ${esc(x.lot||"-")} — ${x.palet} palet, ${esc(fmtTime(ts(x.akhir)))}</option>`).join(""):`<option value="">Lot No tidak ditemukan</option>`;
+  if(list.some(x=>x.key===cur))$("kShip").value=cur;
+}
+$("kLot").addEventListener("input",()=>{fillShips();$("kPrint").disabled=true;});
 $("kMode").addEventListener("click",e=>{const b=e.target.closest("[data-km]");if(!b)return;KMODE=b.dataset.km;
   document.querySelectorAll("#kMode button").forEach(x=>x.setAttribute("aria-pressed",x===b));
   $("kShipBox").hidden=KMODE!=="ship";$("kTimeBox").hidden=KMODE!=="time";$("kPrint").disabled=true;$("kResult").innerHTML="";$("kCount").textContent="";
@@ -1704,7 +1697,8 @@ $("kMode").addEventListener("click",e=>{const b=e.target.closest("[data-km]");if
 $("kShipReload").addEventListener("click",()=>loadShips(true));
 $("kShow").addEventListener("click",async()=>{
   let url,ttl,sh=null;
-  if(KMODE==="ship"){const k=$("kShip").value;sh=SHIPS.find(x=>x.key===k);if(!sh){msg("kResult","bad","Pilih shipment dulu.");return;}
+  if(KMODE==="ship"){if(!$("kLot").value.trim()){msg("kResult","bad","Isi Lot No dulu.");return;}
+    const k=$("kShip").value;sh=SHIPS.find(x=>x.key===k);if(!sh){msg("kResult","bad","Pilih shipment dulu.");return;}
     url="?action=keluar&ship="+encodeURIComponent(k);ttl="Daftar Muat";}
   else{const r=kRange();if(!r){msg("kResult","bad","Pilih tanggal dulu.");return;}
     url="?action=keluar&dari="+encodeURIComponent(r.dari)+"&sampai="+encodeURIComponent(r.sampai);ttl="Daftar Palet Keluar";sh={judul:r.judul};}
@@ -1768,3 +1762,4 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();
 </script>
 </body>
 </html>
+
